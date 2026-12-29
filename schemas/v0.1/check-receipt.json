@@ -1,0 +1,260 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://opengxp.example/ink/schemas/v0.1/check-receipt.json",
+  "title": "Ink predicate https://opengxp.example/ink/check-receipt/v0.1",
+  "$comment": "Generated from the zod schema in ts/packages/format by scripts/schemas.ts (ink/v0.1). Do not edit.",
+  "type": "object",
+  "properties": {
+    "header": {
+      "type": "object",
+      "properties": {
+        "recordId": {
+          "type": "string",
+          "pattern": "^ink:[A-Za-z0-9._:/@-]{1,200}$",
+          "description": "Record identifier, unique per issuer: ink:<id>"
+        },
+        "system": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "issuedAt": {
+          "type": "string",
+          "pattern": "^\\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])T([01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(\\.\\d{1,9})?Z$",
+          "description": "RFC 3339 UTC instant, for example 2026-11-03T14:22:07Z"
+        },
+        "issuer": {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "enum": [
+                "controller",
+                "agent",
+                "person",
+                "importer",
+                "service"
+              ]
+            },
+            "id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256
+            },
+            "keyId": {
+              "type": "string",
+              "pattern": "^ed25519:[0-9a-f]{16}$",
+              "description": "Algorithm and the first 16 hex digits of SHA-256 over the DER SubjectPublicKeyInfo"
+            }
+          },
+          "required": [
+            "kind",
+            "id",
+            "keyId"
+          ],
+          "additionalProperties": false
+        },
+        "trail": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256
+            },
+            "seq": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            },
+            "prev": {
+              "type": "string",
+              "pattern": "^sha256:[0-9a-f]{64}$",
+              "description": "sha256: followed by 64 lower-case hex digits"
+            },
+            "checkpoint": {
+              "type": "string",
+              "pattern": "^sha256:[0-9a-f]{64}$",
+              "description": "sha256: followed by 64 lower-case hex digits"
+            }
+          },
+          "required": [
+            "name",
+            "seq",
+            "prev"
+          ],
+          "additionalProperties": false
+        },
+        "policy": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256
+            },
+            "version": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256
+            },
+            "digest": {
+              "type": "string",
+              "pattern": "^sha256:[0-9a-f]{64}$",
+              "description": "sha256: followed by 64 lower-case hex digits"
+            }
+          },
+          "required": [
+            "id",
+            "version",
+            "digest"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "recordId",
+        "system",
+        "issuedAt",
+        "issuer",
+        "trail",
+        "policy"
+      ],
+      "additionalProperties": false
+    },
+    "check": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "kind": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        }
+      },
+      "required": [
+        "id",
+        "kind"
+      ],
+      "additionalProperties": false
+    },
+    "command": {
+      "type": "object",
+      "properties": {
+        "argv": {
+          "minItems": 1,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 4096
+          }
+        },
+        "cwdTree": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{40}([0-9a-f]{24})?$"
+        }
+      },
+      "required": [
+        "argv",
+        "cwdTree"
+      ],
+      "additionalProperties": false
+    },
+    "environment": {
+      "type": "object",
+      "properties": {
+        "image": {
+          "type": "string",
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "description": "sha256: followed by 64 lower-case hex digits"
+        },
+        "tools": {
+          "type": "object",
+          "propertyNames": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          },
+          "additionalProperties": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          }
+        }
+      },
+      "required": [
+        "image",
+        "tools"
+      ],
+      "additionalProperties": false
+    },
+    "exitCode": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+    },
+    "result": {
+      "type": "string",
+      "enum": [
+        "pass",
+        "fail",
+        "not-run",
+        "error",
+        "unavailable"
+      ]
+    },
+    "startedAt": {
+      "type": "string",
+      "pattern": "^\\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])T([01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(\\.\\d{1,9})?Z$",
+      "description": "RFC 3339 UTC instant, for example 2026-11-03T14:22:07Z"
+    },
+    "finishedAt": {
+      "type": "string",
+      "pattern": "^\\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])T([01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(\\.\\d{1,9})?Z$",
+      "description": "RFC 3339 UTC instant, for example 2026-11-03T14:22:07Z"
+    },
+    "outputs": {
+      "type": "object",
+      "properties": {
+        "stdout": {
+          "type": "string",
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "description": "sha256: followed by 64 lower-case hex digits"
+        },
+        "stderr": {
+          "type": "string",
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "description": "sha256: followed by 64 lower-case hex digits"
+        },
+        "artifacts": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^sha256:[0-9a-f]{64}$",
+            "description": "sha256: followed by 64 lower-case hex digits"
+          }
+        }
+      },
+      "required": [
+        "artifacts"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "header",
+    "check",
+    "command",
+    "environment",
+    "exitCode",
+    "result",
+    "startedAt",
+    "finishedAt",
+    "outputs"
+  ],
+  "additionalProperties": false
+}

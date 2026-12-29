@@ -1,0 +1,14 @@
+{
+  "name": "@opengxp/ink-viewer",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "Apache-2.0",
+  "scripts": {
+    "build": "node --import tsx scripts/build.ts",
+    "check": "cargo build --locked --manifest-path ../../../rust/Cargo.toml -p gxp-ink && npm run build && node --import tsx --test test/*.test.ts test/artifact.integration.ts"
+  },
+  "devDependencies": {
+    "esbuild": "0.25.12"
+  }
+}

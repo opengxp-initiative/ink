@@ -1,0 +1,246 @@
+name: ci
+
+# Every action is pinned by commit SHA (tag in the trailing comment), as in Pin. See docs/development/dependencies.md.
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    # Explicit bash adds pipefail, so `cargo test | tee` fails when a test fails.
+    shell: bash
+
+env:
+  NODE_VERSION: '24.22.1'
+
+jobs:
+  typescript:
+    name: TypeScript (types, format, schemas, corpus, licences, tags, tests, SBOM)
+    runs-on: ubuntu-24.04
+    services:
+      postgres:
+        image: postgres:17.11-alpine3.24@sha256:eee6c6e1b0894fa4fe0075eb054af9fd1cf39a35321c2d4110626cfe506411fb
+        env:
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports:
+          - 5432/tcp
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - run: npm ci
+      - run: npx tsc --noEmit
+      - run: npm run format:check
+      - name: JSON Schemas are generated from zod and up to date
+        run: npm run schemas:check
+      - name: OpenAPI of the signature service is up to date
+        run: npm run openapi:check
+      - name: RFC 8785 vectors are up to date
+        run: node --no-deprecation --import tsx scripts/jcs-vectors.ts --check
+      - name: The producer rebuilds the conformance corpus and record vectors byte for byte
+        run: npm run corpus:check
+      - name: npm licence gate (permissive allow-list, fail closed)
+        run: npm run licences
+      - name: Requirement tags (every test tagged, every tag known, every high-risk requirement tested)
+        run: npm run traceability:check
+      - uses: ./.github/actions/rust-toolchain
+      - name: Build gxp-ink for the cross-language test
+        working-directory: rust
+        run: cargo build --locked -p gxp-ink
+      - name: Tests (including the TypeScript producer to Rust verifier round trip)
+        env:
+          INK_TEST_DATABASE_URL: postgresql://postgres@127.0.0.1:${{ job.services.postgres.ports[5432] }}/postgres
+          INK_GXP_BIN: ${{ github.workspace }}/rust/target/debug/gxp-ink
+        run: |
+          mkdir -p test-report
+          node --no-deprecation --import tsx --test --test-timeout=120000 --test-reporter=spec --test-reporter-destination=stdout \
+            --test-reporter=junit --test-reporter-destination=test-report/junit.xml \
+            ts/packages/*/test/*.test.ts ts/apps/*/test/*.test.ts tests/*.test.ts
+      - name: CycloneDX SBOM of the npm workspace
+        run: npx --yes @cyclonedx/cyclonedx-npm@6.0.1 --omit dev --output-file test-report/npm.cdx.json
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        if: always()
+        with:
+          name: typescript-report
+          path: test-report/
+          if-no-files-found: error
+
+  rust:
+    name: Rust (fmt, clippy, tests, cargo-deny, licence canary)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/rust-toolchain
+      - uses: ./.github/actions/cargo-deny
+      - name: cargo fmt --check
+        working-directory: rust
+        run: cargo fmt --all --check
+      - name: cargo clippy -D warnings
+        working-directory: rust
+        run: cargo clippy --locked --all-targets -- -D warnings
+      - name: cargo test (default libtest output, kept for the traceability matrix)
+        working-directory: rust
+        run: |
+          mkdir -p ../cargo-report
+          failed=0
+          cargo test --locked --workspace --exclude pin-chain --no-fail-fast 2>&1 | tee ../cargo-report/verifier.cargo-test.txt || failed=1
+          cargo test --locked -p pin-chain --no-fail-fast 2>&1 | tee ../cargo-report/pin-chain.cargo-test.txt || failed=1
+          exit "$failed"
+      - name: cargo-deny (licences, bans incl. network crates, sources, RustSec advisories)
+        # The pinned Linux build of cargo-deny takes --config before `check`; the path must be absolute.
+        run: cargo deny --locked --manifest-path rust/Cargo.toml --config "$PWD/deny.toml" check
+      - name: The gate rejects GPL, LGPL, AGPL, MPL, SSPL, BUSL, RPL and CDLA-Sharing dependencies (canary)
+        run: scripts/rust/licence-canary.sh deny.toml
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        if: always()
+        with:
+          name: cargo-test
+          path: cargo-report/
+          if-no-files-found: error
+
+  wasm:
+    name: WebAssembly build of the verifier (wasm32-unknown-unknown)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/rust-toolchain
+        with:
+          targets: wasm32-unknown-unknown
+      - name: cargo build -p ink-verify --target wasm32-unknown-unknown
+        working-directory: rust
+        run: |
+          cargo build --locked --release -p ink-verify --target wasm32-unknown-unknown
+          ls -l target/wasm32-unknown-unknown/release/libink_verify.rlib
+
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - run: npm ci
+      - run: cargo install --locked wasm-bindgen-cli --version 0.2.130
+      - name: Compare packaged viewer and CLI receipts across the conformance corpus
+        run: |
+          cargo build --locked --manifest-path rust/Cargo.toml -p gxp-ink
+          npm run viewer:build
+          mkdir -p viewer-report
+          node --no-deprecation --import tsx --test --test-reporter=spec --test-reporter-destination=stdout \
+            --test-reporter=junit --test-reporter-destination=viewer-report/junit.xml ts/apps/viewer/test/*.integration.ts
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        if: always()
+        with:
+          name: viewer-report
+          path: viewer-report/
+          if-no-files-found: error
+
+  rust-reproducible:
+    name: release build, builder ${{ matrix.builder }}
+    strategy:
+      matrix:
+        include:
+          - { builder: a, tree: build-a, cargo-home: cargo-a }
+          - { builder: b, tree: 'second builder/check out', cargo-home: 'cargo home b' }
+    runs-on: ubuntu-24.04
+    env:
+      TREE: ${{ matrix.tree }}
+      TARGETS: x86_64-unknown-linux-musl aarch64-unknown-linux-musl
+    steps:
+      # The first checkout provides the local actions; the build uses its own checkout at the builder's path.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: ${{ matrix.tree }}
+      - uses: ./.github/actions/rust-toolchain
+        with:
+          targets: x86_64-unknown-linux-musl aarch64-unknown-linux-musl
+      - name: Reproducible build, every target
+        env:
+          CARGO_HOME: ${{ runner.temp }}/${{ matrix.cargo-home }}
+        run: |
+          cd "$TREE"
+          for target in $TARGETS; do
+            scripts/rust/reproducible-build.sh rust/crates/gxp-ink gxp-ink "$target" "$GITHUB_WORKSPACE/dist"
+          done
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: rust-build-${{ matrix.builder }}
+          path: dist/
+          if-no-files-found: error
+
+  rust-compare:
+    name: identical digests from both builders, SBOM
+    needs: rust-reproducible
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          name: rust-build-a
+          path: builder-a
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          name: rust-build-b
+          path: builder-b
+      - name: Compare SHA-256 digests (fails on any difference)
+        run: scripts/rust/compare-digests.sh builder-a builder-b
+      - uses: ./.github/actions/rust-toolchain
+      - name: CycloneDX SBOM per release target
+        run: |
+          cargo install cargo-cyclonedx --version 0.5.9 --locked
+          for target in x86_64-unknown-linux-musl aarch64-unknown-linux-musl; do
+            cargo cyclonedx --manifest-path rust/crates/gxp-ink/Cargo.toml --format json --spec-version 1.5 \
+              --describe binaries --target "$target"
+            mv rust/crates/gxp-ink/gxp-ink_bin.cdx.json "builder-a/gxp-ink-$target.cdx.json"
+          done
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: gxp-ink-release
+          path: builder-a/
+          if-no-files-found: error
+
+  traceability:
+    name: traceability matrix
+    needs: [typescript, rust, wasm]
+    if: always()
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - run: npm ci
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          name: typescript-report
+          path: test-report
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          name: cargo-test
+          path: cargo-report
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          name: viewer-report
+          path: viewer-report
+      - name: Matrix from the JUnit and cargo reports
+        run: |
+          node --no-deprecation --import tsx scripts/traceability.ts --junit test-report/junit.xml --junit viewer-report/junit.xml \
+            --cargo verifier=cargo-report/verifier.cargo-test.txt --cargo pin-chain=cargo-report/pin-chain.cargo-test.txt \
+            --out traceability
+          cat traceability/test-summary.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: traceability
+          path: traceability/

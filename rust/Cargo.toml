@@ -1,0 +1,35 @@
+# Ink's Rust workspace: one workspace, one Cargo.lock, one toolchain (../rust-toolchain.toml) and one cargo-deny
+# policy (../deny.toml). Implementation plan Sections 4 and 5.
+#   ink-verify  the verifier core: pure library, no I/O, no network, builds for wasm32-unknown-unknown
+#   gxp-ink     the command-line verifier (`gxp-ink verify`)
+#   ink-wasm    the browser verifier bridge
+#   pin-chain   vendored from Pin (RFC 3161 token verification); see crates/pin-chain/VENDORED.md
+[workspace]
+resolver = "2"
+members = ["crates/ink-verify", "crates/gxp-ink", "crates/ink-wasm", "crates/pin-chain"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.90"
+license = "Apache-2.0"
+publish = false
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+
+# Release profile as in Pin (docs/development/supply-chain.md there, "Reproducible builds"): one codegen unit and fat
+# LTO give one deterministic optimisation pass; abort removes unwinding tables; stripping removes debug info, the main
+# carrier of build paths.
+[profile.release]
+opt-level = 3
+codegen-units = 1
+lto = "fat"
+panic = "abort"
+strip = "symbols"
+debug = false
+incremental = false
+
+[profile.release.package.ink-wasm]
+# Keep target_features for wasm-bindgen; its output strips the name and producers sections.
+strip = "none"

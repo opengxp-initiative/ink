@@ -1,0 +1,51 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://opengxp.example/ink/schemas/v0.1/anchor.json",
+  "title": "Ink anchor statement https://opengxp.example/ink/anchor/v0.1",
+  "$comment": "Generated from the zod schema in ts/packages/format by scripts/schemas.ts (ink/v0.1). Do not edit.",
+  "type": "object",
+  "properties": {
+    "trail": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "seq": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "head": {
+          "type": "string",
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "description": "sha256: followed by 64 lower-case hex digits"
+        }
+      },
+      "required": [
+        "name",
+        "seq",
+        "head"
+      ],
+      "additionalProperties": false
+    },
+    "anchoredAt": {
+      "type": "string",
+      "pattern": "^\\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])T([01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(\\.\\d{1,9})?Z$",
+      "description": "RFC 3339 UTC instant, for example 2026-11-03T14:22:07Z"
+    },
+    "keyId": {
+      "type": "string",
+      "pattern": "^ed25519:[0-9a-f]{16}$",
+      "description": "Algorithm and the first 16 hex digits of SHA-256 over the DER SubjectPublicKeyInfo"
+    }
+  },
+  "required": [
+    "trail",
+    "anchoredAt",
+    "keyId"
+  ],
+  "additionalProperties": false
+}

@@ -1,0 +1,723 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://opengxp.example/ink/schemas/v0.1/policy.json",
+  "title": "Ink predicate https://opengxp.example/ink/policy/v0.1",
+  "$comment": "Generated from the zod schema in ts/packages/format by scripts/schemas.ts (ink/v0.1). Do not edit.",
+  "type": "object",
+  "properties": {
+    "header": {
+      "type": "object",
+      "properties": {
+        "recordId": {
+          "type": "string",
+          "pattern": "^ink:[A-Za-z0-9._:/@-]{1,200}$",
+          "description": "Record identifier, unique per issuer: ink:<id>"
+        },
+        "system": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "issuedAt": {
+          "type": "string",
+          "pattern": "^\\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])T([01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(\\.\\d{1,9})?Z$",
+          "description": "RFC 3339 UTC instant, for example 2026-11-03T14:22:07Z"
+        },
+        "issuer": {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "enum": [
+                "controller",
+                "agent",
+                "person",
+                "importer",
+                "service"
+              ]
+            },
+            "id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256
+            },
+            "keyId": {
+              "type": "string",
+              "pattern": "^ed25519:[0-9a-f]{16}$",
+              "description": "Algorithm and the first 16 hex digits of SHA-256 over the DER SubjectPublicKeyInfo"
+            }
+          },
+          "required": [
+            "kind",
+            "id",
+            "keyId"
+          ],
+          "additionalProperties": false
+        },
+        "trail": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256
+            },
+            "seq": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            },
+            "prev": {
+              "type": "string",
+              "pattern": "^sha256:[0-9a-f]{64}$",
+              "description": "sha256: followed by 64 lower-case hex digits"
+            },
+            "checkpoint": {
+              "type": "string",
+              "pattern": "^sha256:[0-9a-f]{64}$",
+              "description": "sha256: followed by 64 lower-case hex digits"
+            }
+          },
+          "required": [
+            "name",
+            "seq",
+            "prev"
+          ],
+          "additionalProperties": false
+        },
+        "policy": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256
+            },
+            "version": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256
+            },
+            "digest": {
+              "type": "string",
+              "pattern": "^sha256:[0-9a-f]{64}$",
+              "description": "sha256: followed by 64 lower-case hex digits"
+            }
+          },
+          "required": [
+            "id",
+            "version",
+            "digest"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "recordId",
+        "system",
+        "issuedAt",
+        "issuer"
+      ],
+      "additionalProperties": false
+    },
+    "id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "version": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "meanings": {
+      "minItems": 1,
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      }
+    },
+    "signatureClasses": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "class": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          },
+          "meanings": {
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256
+            }
+          },
+          "roles": {
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256
+            }
+          },
+          "distinctSigners": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "requesterMaySign": {
+            "type": "boolean"
+          },
+          "authModes": {
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "passkey+idp",
+                "passkey"
+              ]
+            }
+          },
+          "passkeyOnlyRationale": {
+            "type": "string",
+            "pattern": "^sha256:[0-9a-f]{64}$",
+            "description": "sha256: followed by 64 lower-case hex digits"
+          }
+        },
+        "required": [
+          "class",
+          "meanings",
+          "roles",
+          "distinctSigners",
+          "requesterMaySign",
+          "authModes"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "rules": {
+      "minItems": 1,
+      "maxItems": 128,
+      "type": "array",
+      "items": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 256
+              },
+              "rule": {
+                "type": "string",
+                "const": "require"
+              },
+              "params": {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "requirement-verification",
+                      "risk-classification",
+                      "review",
+                      "approval-signature",
+                      "deviation",
+                      "agent-run",
+                      "factory-qualification",
+                      "periodic-review",
+                      "change-record",
+                      "check-receipt",
+                      "configuration-baseline",
+                      "proposal"
+                    ]
+                  },
+                  "result": {
+                    "type": "string",
+                    "enum": [
+                      "pass",
+                      "fail",
+                      "not-run",
+                      "error",
+                      "unavailable"
+                    ]
+                  },
+                  "tier": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 3
+                  }
+                },
+                "required": [
+                  "kind"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "id",
+              "rule",
+              "params"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 256
+              },
+              "rule": {
+                "type": "string",
+                "const": "count"
+              },
+              "params": {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "requirement-verification",
+                      "risk-classification",
+                      "review",
+                      "approval-signature",
+                      "deviation",
+                      "agent-run",
+                      "factory-qualification",
+                      "periodic-review",
+                      "change-record",
+                      "check-receipt",
+                      "configuration-baseline",
+                      "proposal"
+                    ]
+                  },
+                  "min": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 20000
+                  },
+                  "max": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 20000
+                  }
+                },
+                "required": [
+                  "kind",
+                  "min"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "id",
+              "rule",
+              "params"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 256
+              },
+              "rule": {
+                "type": "string",
+                "const": "for-each"
+              },
+              "params": {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "requirement-verification",
+                      "risk-classification",
+                      "review",
+                      "approval-signature",
+                      "deviation",
+                      "agent-run",
+                      "factory-qualification",
+                      "periodic-review",
+                      "change-record",
+                      "check-receipt",
+                      "configuration-baseline",
+                      "proposal"
+                    ]
+                  },
+                  "field": {
+                    "type": "string",
+                    "maxLength": 128,
+                    "pattern": "^[A-Za-z][A-Za-z0-9]*(\\.[A-Za-z][A-Za-z0-9]*){0,7}$"
+                  },
+                  "equals": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 256
+                  }
+                },
+                "required": [
+                  "kind",
+                  "field",
+                  "equals"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "id",
+              "rule",
+              "params"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 256
+              },
+              "rule": {
+                "type": "string",
+                "const": "link"
+              },
+              "params": {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "requirement-verification",
+                      "risk-classification",
+                      "review",
+                      "approval-signature",
+                      "deviation",
+                      "agent-run",
+                      "factory-qualification",
+                      "periodic-review",
+                      "change-record",
+                      "check-receipt",
+                      "configuration-baseline",
+                      "proposal"
+                    ]
+                  },
+                  "field": {
+                    "type": "string",
+                    "maxLength": 128,
+                    "pattern": "^[A-Za-z][A-Za-z0-9]*(\\.[A-Za-z][A-Za-z0-9]*){0,7}$"
+                  },
+                  "to": {
+                    "type": "string",
+                    "enum": [
+                      "requirement-verification",
+                      "risk-classification",
+                      "review",
+                      "approval-signature",
+                      "deviation",
+                      "agent-run",
+                      "factory-qualification",
+                      "periodic-review",
+                      "change-record",
+                      "check-receipt",
+                      "configuration-baseline",
+                      "proposal"
+                    ]
+                  }
+                },
+                "required": [
+                  "kind",
+                  "field",
+                  "to"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "id",
+              "rule",
+              "params"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 256
+              },
+              "rule": {
+                "type": "string",
+                "const": "distinct"
+              },
+              "params": {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "requirement-verification",
+                      "risk-classification",
+                      "review",
+                      "approval-signature",
+                      "deviation",
+                      "agent-run",
+                      "factory-qualification",
+                      "periodic-review",
+                      "change-record",
+                      "check-receipt",
+                      "configuration-baseline",
+                      "proposal"
+                    ]
+                  },
+                  "field": {
+                    "type": "string",
+                    "maxLength": 128,
+                    "pattern": "^[A-Za-z][A-Za-z0-9]*(\\.[A-Za-z][A-Za-z0-9]*){0,7}$"
+                  }
+                },
+                "required": [
+                  "kind",
+                  "field"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "id",
+              "rule",
+              "params"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 256
+              },
+              "rule": {
+                "type": "string",
+                "const": "max-age"
+              },
+              "params": {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "requirement-verification",
+                      "risk-classification",
+                      "review",
+                      "approval-signature",
+                      "deviation",
+                      "agent-run",
+                      "factory-qualification",
+                      "periodic-review",
+                      "change-record",
+                      "check-receipt",
+                      "configuration-baseline",
+                      "proposal"
+                    ]
+                  },
+                  "field": {
+                    "type": "string",
+                    "maxLength": 128,
+                    "pattern": "^[A-Za-z][A-Za-z0-9]*(\\.[A-Za-z][A-Za-z0-9]*){0,7}$"
+                  },
+                  "days": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 36500
+                  }
+                },
+                "required": [
+                  "kind",
+                  "field",
+                  "days"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "id",
+              "rule",
+              "params"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 256
+              },
+              "rule": {
+                "type": "string",
+                "const": "issuer-in"
+              },
+              "params": {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "requirement-verification",
+                      "risk-classification",
+                      "review",
+                      "approval-signature",
+                      "deviation",
+                      "agent-run",
+                      "factory-qualification",
+                      "periodic-review",
+                      "change-record",
+                      "check-receipt",
+                      "configuration-baseline",
+                      "proposal"
+                    ]
+                  },
+                  "keys": {
+                    "minItems": 1,
+                    "maxItems": 128,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "pattern": "^ed25519:[0-9a-f]{16}$",
+                      "description": "Algorithm and the first 16 hex digits of SHA-256 over the DER SubjectPublicKeyInfo"
+                    }
+                  }
+                },
+                "required": [
+                  "kind",
+                  "keys"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "id",
+              "rule",
+              "params"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 256
+              },
+              "rule": {
+                "type": "string",
+                "const": "meaning-in"
+              },
+              "params": {
+                "type": "object",
+                "properties": {
+                  "class": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 256
+                  },
+                  "meanings": {
+                    "minItems": 1,
+                    "maxItems": 128,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 256
+                    }
+                  }
+                },
+                "required": [
+                  "class",
+                  "meanings"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "id",
+              "rule",
+              "params"
+            ],
+            "additionalProperties": false
+          }
+        ]
+      }
+    },
+    "witness": {
+      "type": "object",
+      "properties": {
+        "required": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "requirement-verification",
+              "risk-classification",
+              "review",
+              "approval-signature",
+              "deviation",
+              "agent-run",
+              "factory-qualification",
+              "periodic-review",
+              "change-record",
+              "check-receipt",
+              "configuration-baseline",
+              "proposal"
+            ]
+          }
+        }
+      },
+      "required": [
+        "required"
+      ],
+      "additionalProperties": false
+    },
+    "freshness": {
+      "type": "object",
+      "properties": {
+        "periodicReviewDays": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 36500
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "header",
+    "id",
+    "version",
+    "meanings",
+    "signatureClasses",
+    "rules"
+  ],
+  "additionalProperties": false
+}

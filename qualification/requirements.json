@@ -1,0 +1,690 @@
+{
+  "$comment": "Ink requirements registry (Pin's format). Stable IDs; never renumber or reuse an ID. Tests carry `// @req <ID>` (TypeScript) or `/// @req <ID>` (Rust) tags; scripts/traceability.ts checks and reports coverage. Clause shorthand follows Pin's docs/qualification/regulatory-mapping.md section 2; WP3 = whitepaper 3 v0.2, Plan = implementation plan.",
+  "version": 1,
+  "riskClasses": {
+    "high": "Direct impact on record integrity, authority (who may sign or vouch) or the verdict an auditor relies on. GAMP 5 / CSA: scripted, repeatable testing with retained evidence; at least one automated test is mandatory.",
+    "medium": "Indirect impact: supports a high-risk control or a failure is detectable before it affects a verdict. GAMP 5 / CSA: unscripted or limited scripted testing.",
+    "low": "No record or verdict impact (usability, presentation). GAMP 5 / CSA: ad hoc testing or vendor assurance."
+  },
+  "requirements": [
+    {
+      "id": "INK-INV-01",
+      "group": "invariant",
+      "title": "No network, no I/O in the verifier",
+      "statement": "The verifier library makes no network calls and performs no file, process, environment or clock access; the CLI does the only I/O (reading the bundle and roots, printing the report). HTTP, TLS and socket crates are banned from the Rust dependency graph.",
+      "clauses": [
+        "11.10(b)",
+        "A11 §4.7",
+        "WP3 §5.1",
+        "Plan §4.3"
+      ],
+      "risk": "high",
+      "rationale": "A verifier that fetches anything can be steered by whoever answers; offline verification is the product promise."
+    },
+    {
+      "id": "INK-INV-02",
+      "group": "invariant",
+      "title": "Nothing trusted from the bundle alone",
+      "statement": "Trust roots come only from the caller. A bundled key, root, TSA root or credential counts only when an authorization chaining to a supplied root vouches for it; a bundle that offers its own root fails.",
+      "clauses": [
+        "11.10(c)",
+        "11.10(g)",
+        "A11 §14",
+        "WP3 §5.1",
+        "Plan §7.2"
+      ],
+      "risk": "high",
+      "rationale": "A self-vouching bundle would let anyone forge evidence."
+    },
+    {
+      "id": "INK-INV-03",
+      "group": "invariant",
+      "title": "Stable codes and honest limits",
+      "statement": "Every finding carries a stable code from whitepaper 3 Appendix G (B-READ proposed); a check this build does not perform is reported as NOT CHECKED and every report lists the standing limits; nothing unchecked is reported as passed.",
+      "clauses": [
+        "11.10(a)",
+        "A11 §4.7",
+        "WP3 §2.2",
+        "WP3 App. G"
+      ],
+      "risk": "high",
+      "rationale": "Overstating what was verified is worse than no verification."
+    },
+    {
+      "id": "INK-INV-04",
+      "group": "invariant",
+      "title": "One byte form per record",
+      "statement": "Payloads and stored envelopes are RFC 8785 canonical JSON, a record's digest is the SHA-256 of its stored envelope, and records are never rewritten: a correction is a new record.",
+      "clauses": [
+        "11.10(e)",
+        "A11 §9",
+        "PI 7.4",
+        "WP3 §3.4"
+      ],
+      "risk": "high",
+      "rationale": "Digests and signatures only bind content when every party serialises it the same way."
+    },
+    {
+      "id": "INK-INV-05",
+      "group": "invariant",
+      "title": "Total on hostile input",
+      "statement": "The verifier reads hostile bundles without panicking or unbounded resource use: entry count, entry size, total size and nesting are limited, unsafe paths are refused, and malformed JSON or DER is a finding, not a crash.",
+      "clauses": [
+        "A11 §5",
+        "Plan §9 T16"
+      ],
+      "risk": "high",
+      "rationale": "The verifier is a high-value target and runs on auditors' machines."
+    },
+    {
+      "id": "INK-INV-06",
+      "group": "invariant",
+      "title": "The signature service never decides",
+      "statement": "The signature service has no endpoint that signs without a completed step-up bound to the manifest digest; the signer, not the requester, chooses the meaning; default mode passkey+idp, passkey-only only where the signed policy opens a class with a documented rationale; no identity-provider-only mode.",
+      "clauses": [
+        "11.200(a)",
+        "11.50",
+        "11.70",
+        "A11d 13.3",
+        "D07 14-4",
+        "WP3 §4.7"
+      ],
+      "risk": "high",
+      "rationale": "A service that can sign on its own breaks attributability of every signature."
+    },
+    {
+      "id": "INK-FR-01",
+      "group": "feature",
+      "title": "Canonical JSON (RFC 8785)",
+      "statement": "TypeScript (@opengxp/kit, copied from Pin) and Rust (ink-verify jcs) produce identical RFC 8785 text for the shared vectors, refuse lone surrogates and non-finite numbers, and are stable under member order and formatting (property tests on both sides).",
+      "clauses": [
+        "11.10(b)",
+        "WP3 §3.4",
+        "RFC 8785"
+      ],
+      "risk": "high",
+      "rationale": "Independent hashing of manifests by browser, service and verifier depends on it."
+    },
+    {
+      "id": "INK-FR-02",
+      "group": "feature",
+      "title": "Digest scheme",
+      "statement": "Digests are sha256:<lower-case hex> over exact bytes; independently hashed objects (signature manifests, configurations) are hashed over their RFC 8785 form.",
+      "clauses": [
+        "11.70",
+        "WP3 §3.4",
+        "Plan §11.1 item 6"
+      ],
+      "risk": "high",
+      "rationale": "References and signatures bind by digest."
+    },
+    {
+      "id": "INK-FR-03",
+      "group": "feature",
+      "title": "Predicate schemas",
+      "statement": "Twelve record predicates (incl. Jig's change-record, check-receipt, configuration-baseline and the reserved proposal) and five structural predicates are defined in zod, field for field as whitepaper 3 v0.2 Appendix A; JSON Schemas 2020-12 are generated and committed; producers refuse unknown members and invalid values before signing.",
+      "clauses": [
+        "11.10(a)",
+        "WP3 App. A"
+      ],
+      "risk": "high",
+      "rationale": "The schemas are the contract between producers and verifier."
+    },
+    {
+      "id": "INK-FR-04",
+      "group": "feature",
+      "title": "DSSE envelope profile",
+      "statement": "Records are in-toto Statement v1 payloads in DSSE envelopes (payloadType application/vnd.in-toto+json), Ed25519 over the PAE, standard base64, envelope stored as canonical JSON; every payload byte is covered by the signature.",
+      "clauses": [
+        "11.70",
+        "A11 §14",
+        "WP3 §3.1",
+        "DSSE"
+      ],
+      "risk": "high",
+      "rationale": "The signature is the record's integrity and attribution."
+    },
+    {
+      "id": "INK-FR-05",
+      "group": "feature",
+      "title": "Key identifiers",
+      "statement": "A key id is ed25519:<first 16 hex of SHA-256 over the DER SPKI> (Pin's scheme with the algorithm named); ids name keys but never authenticate them.",
+      "clauses": [
+        "11.100(a)",
+        "WP3 App. A.6"
+      ],
+      "risk": "medium",
+      "rationale": "Interoperability with Pin's anchor keys; authentication always uses the full key."
+    },
+    {
+      "id": "INK-FR-06",
+      "group": "feature",
+      "title": "Emitter and common header",
+      "statement": "The producer API fills the required header (recordId, system, issuedAt, issuer, trail, policy) and links each record to the digest of the previous stored envelope of its trail.",
+      "clauses": [
+        "11.10(e)",
+        "A11 §9",
+        "WP3 §3.3"
+      ],
+      "risk": "high",
+      "rationale": "Chains make omission detectable."
+    },
+    {
+      "id": "INK-FR-07",
+      "group": "feature",
+      "title": "Bundle writer",
+      "statement": "sealBundle writes a deterministic .ink ZIP (sorted entries, fixed times) whose signed manifest lists every entry with its digest, and refuses records that name content or records missing from the bundle.",
+      "clauses": [
+        "11.10(b)",
+        "A11 §8",
+        "WP3 §3.3",
+        "Plan §6.1"
+      ],
+      "risk": "high",
+      "rationale": "A bundle is the record set an auditor receives."
+    },
+    {
+      "id": "INK-FR-08",
+      "group": "feature",
+      "title": "Anchors (producer)",
+      "statement": "Anchors are DSSE statements over a trail head in the Sigstore bundle v0.3 shape, with RFC 3161 tokens over the raw signature bytes.",
+      "clauses": [
+        "11.10(e)",
+        "A11 §9",
+        "WP3 §3.3"
+      ],
+      "risk": "high",
+      "rationale": "Anchors fix the chain state at an independently established time."
+    },
+    {
+      "id": "INK-FR-09",
+      "group": "feature",
+      "title": "Bundle reader",
+      "statement": "The verifier reads .ink bundles with an in-house strict ZIP reader: one disk, no ZIP64, no encryption, stored or deflate, CRC and size checks, limits on entries, sizes and depth, and safe relative names; failures are B-READ, B-LIMIT or B-PATH.",
+      "clauses": [
+        "A11 §5",
+        "Plan §9 T16"
+      ],
+      "risk": "high",
+      "rationale": "The first thing hostile input reaches."
+    },
+    {
+      "id": "INK-FR-10",
+      "group": "feature",
+      "title": "Trust and cross-authorization",
+      "statement": "Authorizations are admitted only under a supplied root, a delegated administration key, or another organization's root accepted by a signed cross-authorization whose record kinds and system scope every grant it issues; failures are T-ROOT, T-SELF-ROOTED, T-UNVOUCHED or T-INTERVAL.",
+      "clauses": [
+        "11.10(g)",
+        "11.100",
+        "A11 §12",
+        "WP3 §5.1"
+      ],
+      "risk": "high",
+      "rationale": "Distributed roots let suppliers and regulated companies exchange bundles without sharing keys."
+    },
+    {
+      "id": "INK-FR-11",
+      "group": "feature",
+      "title": "Integrity",
+      "statement": "Every listed entry is present with its digest, every content-addressed name carries the digest of its bytes, and unlisted entries are reported (I-DANGLING, I-DIGEST, B-UNKNOWN).",
+      "clauses": [
+        "11.10(b)",
+        "11.10(c)",
+        "A11 §7"
+      ],
+      "risk": "high",
+      "rationale": "A tampered byte must fail closed."
+    },
+    {
+      "id": "INK-FR-12",
+      "group": "feature",
+      "title": "Record form",
+      "statement": "Each DSSE file is a well-formed canonical envelope carrying an in-toto statement of a known v0.1 predicate allowed at its place, with a valid common header and RFC 3339 UTC times (B-SCHEMA, I-NONCANONICAL).",
+      "clauses": [
+        "11.10(a)",
+        "WP3 §3.6"
+      ],
+      "risk": "high",
+      "rationale": "Unknown versions and malformed records must not be interpreted."
+    },
+    {
+      "id": "INK-FR-13",
+      "group": "feature",
+      "title": "Signatures and authority",
+      "statement": "Every signature is by a vouched-for key, verifies over the PAE, and the key is granted the predicate (and system) at the record's time; the header names a signer; a failing manifest signature is I-MANIFEST (I-SIGNATURE, A-KIND, T-INTERVAL).",
+      "clauses": [
+        "11.10(d)",
+        "11.10(g)",
+        "11.70",
+        "A11 §12"
+      ],
+      "risk": "high",
+      "rationale": "Attribution of every record to an authorized issuer."
+    },
+    {
+      "id": "INK-FR-14",
+      "group": "feature",
+      "title": "References resolve",
+      "statement": "The digests a predicate must resolve (requirement versions, logs, approvals, evidence, header.policy) name a record, policy or content file of the bundle, and header.policy names the stated policy id and version (I-DANGLING).",
+      "clauses": [
+        "11.10(b)",
+        "PI 7.4"
+      ],
+      "risk": "high",
+      "rationale": "A reference that points nowhere is an incomplete record."
+    },
+    {
+      "id": "INK-FR-15",
+      "group": "feature",
+      "title": "Trail chains",
+      "statement": "Within a bundle each trail has no fork, no gap and no broken prev link, and seq 1 links to the genesis digest (CH-FORK, CH-GAP); two anchors that fix different heads for one position are CH-REWRITE.",
+      "clauses": [
+        "11.10(e)",
+        "A11 §9",
+        "WP3 §3.3"
+      ],
+      "risk": "high",
+      "rationale": "Omission and rewriting must be detectable."
+    },
+    {
+      "id": "INK-FR-16",
+      "group": "feature",
+      "title": "Anchors and time",
+      "statement": "Anchors are verified (authorized key, canonical statement, subject equal to the head) and bound to the record at their position (TM-REPLAY); RFC 3161 tokens are verified with pin-chain against a vouched trusted root (TM-ANCHOR, T-UNVOUCHED); a record is established when a stamped anchor covers it, claimed otherwise (TM-CLAIMED, exit 3); claimed times that contradict anchors or predecessors are TM-ORDER.",
+      "clauses": [
+        "11.10(e)",
+        "A11 §9",
+        "A11 §14",
+        "WP3 §5.1"
+      ],
+      "risk": "high",
+      "rationale": "Contemporaneous and attributable in time (ALCOA+).",
+      "rust": [
+        "rsa_and_ecdsa_tokens_verify_against_the_trust_anchor",
+        "a_token_for_another_statement_is_refused",
+        "a_token_under_an_untrusted_root_is_refused",
+        "bad_certification_paths_are_refused",
+        "no_single_byte_flip_changes_what_a_token_proves"
+      ]
+    },
+    {
+      "id": "INK-FR-17",
+      "group": "feature",
+      "title": "Approval signatures",
+      "statement": "The verifier recomputes the manifest digest (S-MANIFEST), requires the evidence the mode needs bound to that digest (S-AUTHN, S-UV), checks mode and meaning against the class in the named policy (S-MODE, S-MEANING), requires binding classes to bind the bundle's subjects (S-REVISION), checks chain against header.trail, and reports an attached QES as not validated (S-QES-ATTACHED).",
+      "clauses": [
+        "11.50",
+        "11.70",
+        "11.200(a)",
+        "A11 §14",
+        "A11d 13.3-13.8",
+        "WP3 §4"
+      ],
+      "risk": "high",
+      "rationale": "The signature is meaningful only for the exact revision, meaning and mode signed."
+    },
+    {
+      "id": "INK-FR-18",
+      "group": "feature",
+      "title": "Report and exit codes",
+      "statement": "The report lists every check with its result and coded findings, the trust roots and instant used, a summary, and the standing limits; text and JSON (verification-report member names); exit 0 pass, 1 fail, 3 indeterminate.",
+      "clauses": [
+        "11.10(b)",
+        "A11 §8",
+        "WP3 §5.2"
+      ],
+      "risk": "high",
+      "rationale": "The report is what an auditor reads."
+    },
+    {
+      "id": "INK-FR-19",
+      "group": "feature",
+      "title": "Command-line verifier",
+      "statement": "gxp-ink verify <bundle> --trust-root <pem|sha256:fingerprint> [--as-of T] [--json] requires a root, exits 2 on usage errors, and uses a fingerprint only against a matching bundled root.",
+      "clauses": [
+        "A11 §4.7",
+        "WP3 §5.1"
+      ],
+      "risk": "medium",
+      "rationale": "Auditors run the CLI directly."
+    },
+    {
+      "id": "INK-FR-20",
+      "group": "feature",
+      "title": "WebAssembly build",
+      "statement": "ink-verify builds for wasm32-unknown-unknown with no I/O and no randomness source (getrandom backend \"unsupported\"), so the viewer embeds the same verifier.",
+      "clauses": [
+        "WP3 §5.3",
+        "Plan D3"
+      ],
+      "risk": "medium",
+      "rationale": "One implementation to qualify for CLI and viewer.",
+      "manual": "CI job `wasm` builds ink-verify for wasm32-unknown-unknown on every pull request."
+    },
+    {
+      "id": "INK-FR-21",
+      "group": "feature",
+      "title": "Conformance corpus",
+      "statement": "The corpus holds a known-good release bundle and at least one known-bad bundle per implemented failure code; each must produce its expected result and code.",
+      "clauses": [
+        "A11 §4.7",
+        "GAMP App. D9",
+        "WP3 App. G",
+        "Plan §10.4"
+      ],
+      "risk": "high",
+      "rationale": "Challenge tests are the qualification evidence for the verifier as a tool."
+    },
+    {
+      "id": "INK-FR-22",
+      "group": "feature",
+      "title": "Cross-language agreement",
+      "statement": "The TypeScript producer rebuilds the corpus and record vectors byte for byte (corpus:check) and the Rust verifier recomputes every digest, key id, payload and manifest digest from those bytes; a fresh bundle from the producer verifies with the Rust CLI.",
+      "clauses": [
+        "Plan §4.1",
+        "WP3 §9"
+      ],
+      "risk": "high",
+      "rationale": "Two implementations must agree or the format is not a contract."
+    },
+    {
+      "id": "INK-FR-23",
+      "group": "feature",
+      "title": "Signature service API contract",
+      "statement": "The REST API of plan §8.1 is defined in zod and published as OpenAPI 3.1, generated and checked in CI; requests carry a class and subjects, never a meaning.",
+      "clauses": [
+        "11.50",
+        "11.200(a)",
+        "WP3 §4.1"
+      ],
+      "risk": "medium",
+      "rationale": "Pin and Jig need a stable contract for requesting signatures and reviewing the resulting records."
+    },
+    {
+      "id": "INK-FR-24",
+      "group": "feature",
+      "title": "Signature service data model",
+      "statement": "The PostgreSQL migration creates the tables of plan §6.3 with append-only guards (UPDATE, DELETE and TRUNCATE refused) on roster events, policies, signatures, anchors and events.",
+      "clauses": [
+        "11.10(e)",
+        "A11 §9",
+        "A11 §12"
+      ],
+      "risk": "medium",
+      "rationale": "The service's own audit trail and chain."
+    },
+    {
+      "id": "INK-FR-25",
+      "group": "feature",
+      "title": "Signature modes configuration",
+      "statement": "Service configuration offers modes passkey+idp (default) and passkey; passkey-only is refused for a class unless a rationale digest is configured; no identity-provider-only mode exists.",
+      "clauses": [
+        "11.200(a)(1)",
+        "A11d 13.3",
+        "D07 14-4",
+        "WP3 §4.7"
+      ],
+      "risk": "high",
+      "rationale": "The mode decides whether two identification components are used."
+    },
+    {
+      "id": "INK-ING-01",
+      "group": "engineering",
+      "title": "Licence gate",
+      "statement": "Shipped code depends only on the allow-listed permissive licences: cargo-deny (Rust) and scripts/licence-gate.ts (npm) fail closed in CI, and canaries prove that GPL, LGPL, AGPL, MPL, SSPL, BUSL, RPL and CDLA-Sharing dependencies are rejected.",
+      "clauses": [
+        "Plan §1",
+        "GAMP §4.2.3"
+      ],
+      "risk": "high",
+      "rationale": "A copyleft dependency would change what adopters may do with Ink."
+    },
+    {
+      "id": "INK-ING-02",
+      "group": "engineering",
+      "title": "Reproducible double build",
+      "statement": "Every pull request builds gxp-ink for the Linux musl targets on two independent x86_64 builders (different paths, Cargo homes, no cache) and fails unless the binaries are byte-identical.",
+      "clauses": [
+        "Plan §10.5",
+        "Plan §9 T19"
+      ],
+      "risk": "medium",
+      "rationale": "Supply-chain integrity of the verifier.",
+      "manual": "CI job `rust-reproducible` (two builders and compare); results attached to the run."
+    },
+    {
+      "id": "INK-ING-03",
+      "group": "engineering",
+      "title": "Requirement tags",
+      "statement": "Every test carries @req tags naming registry requirements; every high-risk requirement has a test; CI fails otherwise.",
+      "clauses": [
+        "11.10(a)",
+        "GAMP App. M5"
+      ],
+      "risk": "medium",
+      "rationale": "Traceability from requirement to evidence."
+    },
+    {
+      "id": "INK-ING-04",
+      "group": "engineering",
+      "title": "SBOMs",
+      "statement": "CI writes CycloneDX SBOMs for the Rust release binary and the npm workspace with every build.",
+      "clauses": [
+        "Plan §1.3",
+        "Plan §10.5"
+      ],
+      "risk": "medium",
+      "rationale": "Recorded dependency set per build.",
+      "manual": "CI jobs `rust-reproducible` (cargo-cyclonedx) and `typescript` (cyclonedx-npm) upload the SBOMs as artifacts."
+    },
+    {
+      "id": "INK-FR-26",
+      "group": "feature",
+      "title": "Offline viewer",
+      "statement": "Display results of the Rust verifier in one self-contained HTML file.",
+      "clauses": [
+        "Plan §16.3"
+      ],
+      "risk": "high",
+      "rationale": "Reviewers need portable results."
+    },
+    {
+      "id": "INK-INV-07",
+      "group": "invariant",
+      "title": "Verify before rendering",
+      "statement": "Do not present unverified content as genuine or require network access.",
+      "clauses": [
+        "Plan §16.3"
+      ],
+      "risk": "high",
+      "rationale": "Hostile bundle content must not control the reviewer interface."
+    },
+    {
+      "id": "INK-FR-27",
+      "group": "feature",
+      "title": "Bounded completeness policy",
+      "statement": "Evaluate signed rules and report missing, stale, failed and unlinked evidence.",
+      "clauses": [
+        "Plan §16.3"
+      ],
+      "risk": "high",
+      "rationale": "Integrity alone cannot detect missing evidence."
+    },
+    {
+      "id": "INK-FR-28",
+      "group": "feature",
+      "title": "Offline signer evidence",
+      "statement": "Check Ed25519 passkey and identity signatures, role, nonce, fresh knowledge factor, distinctness and replay against independently authorized keys.",
+      "clauses": [
+        "Plan §16.3"
+      ],
+      "risk": "high",
+      "rationale": "A service seal alone cannot attribute a decision to a signer."
+    },
+    {
+      "id": "INK-FR-29",
+      "group": "feature",
+      "title": "One-time signing ceremony",
+      "statement": "Require a distinct enroller and approver, active roster and fresh passkey plus policy-required identity proof, serialize one-time consumption, seal, store and audit decisions.",
+      "clauses": [
+        "Plan §16.3"
+      ],
+      "risk": "high",
+      "rationale": "Concurrent submissions or missing identity evidence could misattribute a decision."
+    },
+    {
+      "id": "INK-FR-30",
+      "group": "feature",
+      "title": "Independent witness",
+      "statement": "For each required predicate, a separate authorized key must countersign an anchor covering the record.",
+      "clauses": [
+        "Plan §16.3"
+      ],
+      "risk": "high",
+      "rationale": "The emitter cannot witness its own trail."
+    },
+    {
+      "id": "INK-FR-31",
+      "group": "feature",
+      "title": "Recipient-selected evidence",
+      "statement": "A verifier supplied with expected policy and commit values refuses mismatched or ambiguous evidence even if it is otherwise valid.",
+      "clauses": [
+        "Plan §16.3"
+      ],
+      "risk": "high",
+      "rationale": "A producer may submit a genuine bundle for a different change or under a weaker policy."
+    },
+    {
+      "id": "INK-FR-32",
+      "group": "feature",
+      "title": "System and time boundaries",
+      "statement": "Authorize a checkpoint against its exact head record’s system and reject timestamp evidence after the verification instant.",
+      "clauses": [
+        "Plan §16.3"
+      ],
+      "risk": "high",
+      "rationale": "An unrelated system or a later timestamp cannot establish historical evidence."
+    },
+    {
+      "id": "INK-FR-33",
+      "group": "feature",
+      "title": "Code exchange binding",
+      "statement": "Bind each OIDC exchange to the manifest and state with S256 PKCE. Use pinned HTTPS endpoints, bounded responses and verified token claims. Refuse unsupported ceremony configuration.",
+      "clauses": [
+        "Plan §16.3"
+      ],
+      "risk": "high",
+      "rationale": "An authentication response must be attributable to this signing request."
+    },
+    {
+      "id": "INK-FR-34",
+      "group": "feature",
+      "title": "Bound RFC 3161 exchange",
+      "statement": "Use a pinned timestamp root and nonce-bound SHA-256 request, reject failed or misplaced replies, and roll back signing on timestamp service failure when configured.",
+      "clauses": [
+        "Plan §16.3"
+      ],
+      "risk": "high",
+      "rationale": "A complete signing event must not silently lose required time evidence."
+    },
+    {
+      "id": "INK-FR-35",
+      "group": "feature",
+      "title": "Distinguish a timestamp failure from a failed step-up",
+      "statement": "After successful authentication, a failed timestamp request or verification rolls back signing, records a timestamp failure and does not increase the signer's authentication failure count.",
+      "clauses": [
+        "Plan §8.2",
+        "Plan §10.2"
+      ],
+      "risk": "high",
+      "rationale": "A timestamp outage must stop sealing without locking out authenticated signers or misreporting a credential failure."
+    },
+    {
+      "id": "INK-FR-36",
+      "group": "feature",
+      "title": "Complete signing chain export",
+      "statement": "Export a contiguous signing chain with one matching anchor per record and all referenced proof bytes. Refuse missing, duplicated or inconsistent entries and refuse individual records whose bytes no longer match their stored digest.",
+      "clauses": [
+        "Plan §8.1",
+        "Plan §9 T3–T5"
+      ],
+      "risk": "high",
+      "rationale": "A partial restore must not silently shorten the exported chain or return different evidence under a recorded digest."
+    },
+    {
+      "id": "INK-FR-37",
+      "group": "feature",
+      "title": "Independently retained signing checkpoint",
+      "statement": "When the operator supplies a signed anchor from a previously verified export, require the restored evidence to contain that exact checkpoint before starting. Check the retained position again on signing and export. Permit later appends.",
+      "clauses": [
+        "Plan §8.1",
+        "Plan §9 T3–T5"
+      ],
+      "risk": "high",
+      "rationale": "A restore can lose matching signatures and anchors together, leaving an internally consistent prefix."
+    },
+    {
+      "id": "INK-FR-38",
+      "group": "feature",
+      "title": "Isolated signing rehearsal",
+      "statement": "Require an explicit synthetic mode and generated credentials. Admit only mapped rehearsal actors over loopback. Check the actual service and migrated data before declaring rehearsal readiness.",
+      "clauses": ["Plan §8.1", "Plan §12.3"],
+      "risk": "high",
+      "rationale": "A running process alone cannot establish that the signing API, policy and backing store are available. Test actors must never authorize operational signatures."
+    },
+    {
+      "id": "INK-FR-39",
+      "group": "feature",
+      "title": "Repeatable offline review",
+      "statement": "Apply the same optional recipient policy and revision constraints in the offline viewer and CLI. Save the exact archive digest, expected values and full report as an unsigned receipt for each completed verification. Withhold evidence on mismatch and clear stale results on input changes.",
+      "clauses": ["Plan §4.3", "Plan §10.5"],
+      "risk": "high",
+      "rationale": "A valid bundle for another release must never satisfy an explicit recipient expectation. Reviewers need both the selected inputs and any refusal to reproduce a result."
+    },
+    {
+      "id": "INK-FR-40",
+      "group": "feature",
+      "title": "Verified review history",
+      "statement": "After passing verification, show a chronological view of covered records with signed issue times, trail positions and record digests. Allow filtering deviations, periodic reviews and approvals, preserving their recorded outcomes and review dates in print.",
+      "clauses": ["Plan §2.2", "Plan §10.2"],
+      "risk": "medium",
+      "rationale": "A reviewer needs to distinguish when a record was issued from detection dates, review periods and future due dates."
+    },
+    {
+      "id": "INK-FR-41",
+      "group": "feature",
+      "title": "Credential rotation and history",
+      "statement": "Require each approved credential to have a distinct canonical public key even after revocation. Allow an auditor to inspect enrollment and revocation without disclosing raw key bytes. Reject reassignment and missing revocation evidence.",
+      "clauses": ["Plan §6.3", "Plan §8.2"],
+      "risk": "high",
+      "rationale": "Renaming a credential must never reactivate a revoked key or allow the same authenticator key to represent two people."
+    },
+    {
+      "id": "INK-FR-42",
+      "group": "feature",
+      "title": "Auditor replay of service events",
+      "statement": "Export bounded pages of the event hash chain only to an auditor. Allow a recipient to replay every link from genesis or an independently retained cursor. Preserve failed attempts and signal lockout at the failure threshold.",
+      "clauses": ["Plan §8.2", "Plan §10.2"],
+      "risk": "high",
+      "rationale": "A restore must preserve unsuccessful attempts and credential decisions as well as completed signatures. Broken links must be visible to the reviewer."
+    },
+    {
+      "id": "INK-FR-43",
+      "group": "feature",
+      "title": "Reproducible signature rendering",
+      "statement": "Render a sealed decision as inert printable HTML only after checking the expected record digest, service signature and manifest digest. Allow a recipient holding a separately approved public key and digest to reproduce the exact bytes and detect a changed rendering.",
+      "clauses": ["Plan §8.1", "Plan §10.2 SIG-12"],
+      "risk": "high",
+      "rationale": "A substituted rendering could attribute the wrong meaning or subject to a signer while leaving the underlying record intact."
+    },
+    {
+      "id": "INK-FR-44",
+      "group": "feature",
+      "title": "Recipient-selected signature class",
+      "statement": "Allow CLI and viewer recipients to require a named signature class binding every bundle subject. Reject a missing binding even on a valid non-release bundle. Record the expectation in saved receipts.",
+      "clauses": ["Plan §8.4", "Plan §10.2 SIG-11"],
+      "risk": "high",
+      "rationale": "A producer can supply evidence about a commit without asserting a release decision. A release job must require an approval for the specific candidate."
+    }
+  ]
+}

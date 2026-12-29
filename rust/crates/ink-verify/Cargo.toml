@@ -1,0 +1,24 @@
+[package]
+name = "ink-verify"
+description = "Ink evidence bundle verification: pure library, no I/O, no network (plan Section 4.3)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+# Every dependency is recorded in docs/development/dependencies.md (licence, purpose, why it is needed).
+[dependencies]
+base64 = "=0.22.1"
+ed25519-dalek = { version = "=3.0.0", default-features = false, features = ["pkcs8", "pem"] }
+miniz_oxide = { version = "=0.9.1", default-features = false, features = ["with-alloc"] }
+pin-chain = { path = "../pin-chain" }
+serde = { version = "=1.0.230", features = ["derive"] }
+serde_json = { version = "=1.0.157", features = ["float_roundtrip"] }
+sha2 = "=0.11.1"
+
+[dev-dependencies]
+proptest = { version = "=1.12.0", default-features = false, features = ["std"] }

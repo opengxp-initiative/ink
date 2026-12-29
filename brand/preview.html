@@ -1,0 +1,284 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ink mark candidates</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink: #172C31; --teal: #176B62; --mint: #B5E3D9; --folio: #F3F5F3; --paper: #F5F4EF;
+    --slate: #50656a; --rule: #d4dcda; --on-ink: #e9efed; --on-ink-muted: #a3b6b4;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--folio); color: var(--ink); font-family: Archivo, system-ui, sans-serif; }
+  .page { max-width: 1600px; margin: 0 auto; padding: 48px 56px 64px; }
+  h1 { font-size: 34px; font-weight: 640; font-stretch: 112%; letter-spacing: -0.01em; margin: 0 0 8px; }
+  h2 { font-size: 15px; font-weight: 640; font-stretch: 118%; letter-spacing: 0.04em; text-transform: uppercase; margin: 0 0 18px; color: var(--teal); }
+  .lede { color: var(--slate); font-size: 16px; line-height: 1.5; max-width: 980px; margin: 0 0 36px; }
+  section { margin-bottom: 44px; }
+  code { font-size: 0.92em; }
+  svg { display: block; }
+
+  /* Size matrix: one column per mark, one row per size. Marks may overflow their
+     column into the transparent canvas padding, never into the drawn shape. */
+  .matrix { display: grid; grid-template-columns: 72px repeat(6, minmax(0, 1fr)); border-radius: 14px; overflow: hidden; }
+  .matrix.light { background: #fff; border: 1px solid var(--rule); }
+  .matrix.dark { background: var(--ink); color: var(--on-ink); }
+  .matrix > div { display: flex; align-items: center; justify-content: center; padding: 14px 0; min-height: 40px; overflow: visible; }
+  .matrix svg { flex-shrink: 0; }
+  .matrix .head { font-size: 13px; font-weight: 640; font-stretch: 112%; padding-top: 18px; flex-direction: column; gap: 2px; }
+  .matrix .head small { font-weight: 450; color: var(--slate); font-size: 11.5px; }
+  .matrix.dark .head small, .matrix.dark .size { color: var(--on-ink-muted); }
+  .matrix .size { font-size: 12px; color: var(--slate); justify-content: flex-start; padding-left: 18px; font-variant-numeric: tabular-nums; }
+  .matrix .cand { background: rgba(23, 107, 98, 0.045); }
+  .matrix.dark .cand { background: rgba(181, 227, 217, 0.05); }
+
+  /* Product bars, modelled on ProductNav.astro (20 px mark, Archivo 640 / 112 %). */
+  .bars { display: grid; grid-template-columns: 1fr; gap: 10px; }
+  .bar { display: flex; align-items: center; gap: 26px; padding: 0 22px; min-height: 52px; border-radius: 10px; }
+  .bar.light { background: #fff; border: 1px solid var(--rule); }
+  .bar.dark { background: var(--ink); }
+  .bar__id { display: inline-flex; align-items: center; gap: 0.6rem; white-space: nowrap; font-size: 0.9rem; font-weight: 590; font-stretch: 118%; letter-spacing: 0.012em; }
+  .bar__name { font-size: 1.05rem; font-weight: 640; font-stretch: 112%; letter-spacing: -0.005em; }
+  .bar__desc { color: var(--slate); font-weight: 480; }
+  .bar.dark .bar__id { color: var(--on-ink); }
+  .bar.dark .bar__desc { color: var(--on-ink-muted); }
+  .bar__sep { width: 1px; align-self: stretch; margin: 14px 0; background: var(--rule); }
+  .bar.dark .bar__sep { background: rgba(181, 227, 217, 0.14); }
+  .label { font-size: 12px; color: var(--slate); margin: 16px 0 6px; font-weight: 560; font-stretch: 112%; }
+
+  /* Signatures: mark plus Archivo 600 name on the brand's 128-unit signature canvas. */
+  .sigs { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
+  .sig { display: flex; align-items: center; justify-content: center; gap: 44px; padding: 28px 20px; border-radius: 12px; }
+  .sig.light { background: #fff; border: 1px solid var(--rule); }
+  .sig.dark { background: var(--ink); }
+
+  /* Letter test. */
+  .tests { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  .test { background: #fff; border: 1px solid var(--rule); border-radius: 12px; padding: 18px 20px 16px; }
+  .test .label { margin: 0 0 12px; }
+  .test .line { display: flex; align-items: center; gap: 22px; margin-bottom: 12px; }
+
+  /* Pixel views. */
+  .pixels { display: flex; gap: 22px; flex-wrap: wrap; margin-bottom: 18px; }
+  .px { display: flex; flex-direction: column; align-items: center; gap: 8px; font-size: 12px; color: var(--slate); }
+  .px canvas { width: 128px; height: 128px; image-rendering: pixelated; border-radius: 8px; }
+  .px.c24 canvas { width: 144px; height: 144px; }
+  .note { font-size: 13px; color: var(--slate); line-height: 1.5; margin-top: 12px; max-width: 1040px; }
+</style>
+</head>
+<body>
+<div class="page">
+  <h1>Ink: three candidate marks</h1>
+  <p class="lede">Each Ink candidate is drawn on the Pin Needle's 128-unit canvas with the same 24-unit stroke, the same 80-unit width (x 24 to 104), top at 16, and the same rule: rounded outside, square inside. Like Jig, each has three drawings: the 128-unit master from 32 px, a 24-unit optical version at 20–31 px and a pixel-fitted 16-unit version at 16–19 px. Pin, Jig (Cradle) and Strata are the production marks, each shown with its own optical sizes as the brand system prescribes.</p>
+
+  <section>
+    <h2>Sizes on Folio / white</h2>
+    <div class="matrix light" id="matrix-light"></div>
+  </section>
+  <section>
+    <h2>Sizes on Ink</h2>
+    <div class="matrix dark" id="matrix-dark"></div>
+  </section>
+
+  <section>
+    <h2>Product bar: Pin · Jig · Ink</h2>
+    <div id="bars"></div>
+    <p class="note">The product bar draws every mark at 20 px (as <code>ProductNav.astro</code> does for Pin today): Pin at 20 px uses its 16-unit small mark scaled, Jig and the Ink candidates their 24-unit optical versions scaled. Teal on light, mint on Ink. Text is live Archivo, loaded from Google Fonts for this preview only.</p>
+  </section>
+
+  <section>
+    <h2>Signatures</h2>
+    <div class="sigs" id="sigs"></div>
+    <p class="note">Pin's and Jig's wordmarks are the outlined production paths. The Ink name is set live in Archivo 600 at the same 112-unit size and baseline 95, positioned so that its visible gap to the mark is Pin's 54.512 units.</p>
+  </section>
+
+  <section>
+    <h2>Letter test: I, l, 1, i, ! and the mark</h2>
+    <div class="tests" id="tests"></div>
+    <p class="note">Top line: Archivo 600 capitals and figures next to the master at text size. Middle: the mark standing in for the letter in the name, tightly set. Bottom: the same at 20 px (24-unit optical version) and 16 px (16-unit version), as a reader would meet it in a toolbar or a tab.</p>
+  </section>
+
+  <section>
+    <h2>16 px, pixel view (×8)</h2>
+    <div class="pixels" id="pixels16"></div>
+    <h2>24 px optical version, pixel view (×6)</h2>
+    <div class="pixels" id="pixels24"></div>
+  </section>
+</div>
+
+<script>
+const TEAL = '#176B62', MINT = '#B5E3D9', INK = '#172C31', PAPER = '#F5F4EF';
+
+// Production geometry: opengxp-pin/assets/brand/scripts/build_vectors.py (PIN, MICRO, JIG,
+// JIG_COMPACT, JIG_MICRO) and the outlined wordmarks in logos/pin-logo-light.svg, jig-logo-light.svg.
+const PIN = { d: 'M24 96V16H80C94 16 104 26 104 40V72C104 86 94 96 80 96H48L36 116Z M48 40V72H80V40Z',
+              small: 'M3 10V2H10Q13 2 13 5V7Q13 10 10 10H6L4.5 14Z M6 4V8H10V4Z' };
+const JIG = { d: 'M80 16H104V80C104 94 94 104 80 104H48C34 104 24 94 24 80V64H48V80H80Z M56 56H72V72H56Z',
+              compact: 'M15 3H19V16C19 18.2 17.2 20 15 20H8C5.8 20 4 18.2 4 16V13H8V16H15Z M10 11H13V14H10Z',
+              small: 'M10 2H13V10Q13 13 10 13H6Q3 13 3 10V8H6V11H10Z M7 8H9V10H7Z' };
+const PIN_WORD = 'M158.512 95.0V18.168H197.04Q205.552 18.168 211.096 21.192Q216.64 24.216 219.44 29.704Q222.24 35.192 222.24 42.808Q222.24 50.312 219.328 55.912Q216.416 61.512 210.648 64.592Q204.88 67.672 196.256 67.672H173.072V95.0ZM173.072 55.24H195.808Q201.408 55.24 204.488 51.936Q207.568 48.632 207.568 42.808Q207.568 38.888 206.224 36.2Q204.88 33.512 202.304 32.056Q199.728 30.6 195.808 30.6H173.072Z M232.32 27.016V14.024H245.984V27.016ZM232.32 95.0V36.088H245.984V95.0Z M260.544 95.0V36.088H271.968L273.088 43.928H273.872Q275.888 41.24 278.632 39.168Q281.376 37.096 284.904 35.92Q288.432 34.744 292.688 34.744Q298.288 34.744 302.6 36.76Q306.912 38.776 309.376 43.256Q311.84 47.736 311.84 55.24V95.0H298.064V57.704Q298.064 54.568 297.336 52.496Q296.608 50.424 295.208 49.136Q293.808 47.848 291.792 47.288Q289.776 46.728 287.312 46.728Q283.616 46.728 280.648 48.52Q277.68 50.312 275.944 53.448Q274.208 56.584 274.208 60.728V95.0Z';
+const JIG_WORD = 'M185.28 96.344Q176.768 96.344 170.776 93.768Q164.784 91.192 161.648 86.208Q158.512 81.224 158.512 73.72V69.464H172.95999999999998V73.72Q172.95999999999998 78.75999999999999 176.04 81.392Q179.12 84.024 185.28 84.024Q191.216 84.024 194.24 79.992Q197.26399999999998 75.96000000000001 197.26399999999998 68.68V18.167999999999992H211.93599999999998V68.68Q211.93599999999998 77.864 208.79999999999998 84.024Q205.664 90.184 199.72799999999998 93.264Q193.79199999999997 96.344 185.28 96.344Z M227.28 27.016000000000005V14.024000000000001H240.944V27.016000000000005ZM227.28 95.0V36.088H240.944V95.0Z M265.248 115.384Q261.328 115.384 257.856 113.816Q254.384 112.248 252.25599999999997 109.168Q250.128 106.088 250.128 101.608Q250.128 96.68 252.98399999999998 93.82400000000001Q255.84 90.968 259.312 89.512Q256.736 88.168 255.112 85.928Q253.488 83.688 253.488 80.55199999999999Q253.488 76.29599999999999 256.624 73.776Q259.76 71.256 263.792 70.472Q259.64799999999997 67.896 257.464 63.864000000000004Q255.28 59.832 255.28 54.68Q255.28 48.519999999999996 258.248 44.096Q261.216 39.672 266.928 37.208Q272.64 34.744 280.704 34.744Q283.952 34.744 286.976 35.192Q290.0 35.64 292.464 36.536Q296.384 34.184 297.84000000000003 31.216Q299.296 28.248000000000005 299.408 26.343999999999994H312.736Q312.736 30.263999999999996 311.224 33.288Q309.712 36.312 307.024 38.272Q304.336 40.232 300.528 41.128Q303.328 43.592 304.784 47.064Q306.24 50.536 306.24 54.68Q306.24 60.839999999999996 303.384 65.32Q300.528 69.8 294.98400000000004 72.264Q289.44 74.728 281.376 74.728H272.304Q269.952 74.728 268.664 75.73599999999999Q267.376 76.744 267.376 78.536Q267.376 79.992 268.552 81.112Q269.728 82.232 271.856 82.232H297.616Q304.224 82.232 308.53599999999994 86.544Q312.84799999999996 90.856 312.84799999999996 97.576Q312.84799999999996 102.616 310.216 106.648Q307.584 110.68 302.88 113.03200000000001Q298.176 115.384 291.904 115.384ZM270.176 105.528H291.792Q293.91999999999996 105.528 295.544 104.80000000000001Q297.168 104.072 298.12 102.72800000000001Q299.072 101.384 299.072 99.704Q299.072 96.792 297.224 95.336Q295.376 93.88 292.688 93.88H270.176Q267.488 93.88 265.696 95.50399999999999Q263.904 97.128 263.904 99.704Q263.904 102.28 265.64 103.904Q267.376 105.528 270.176 105.528ZM280.816 65.096Q286.752 65.096 289.72 62.352000000000004Q292.688 59.608 292.688 54.68Q292.688 49.752 289.72 47.064Q286.752 44.376 280.816 44.376Q274.88 44.376 271.912 47.064Q268.94399999999996 49.752 268.94399999999996 54.68Q268.94399999999996 57.928 270.23199999999997 60.28Q271.52 62.632 274.152 63.864000000000004Q276.784 65.096 280.816 65.096Z';
+const STRATA = {
+  back: 'M10 64L64 34L118 64L64 94Z',
+  screen: 'M10 48L64 18L118 48L64 78Z M37 48L64 63L91 48L64 33Z',
+  front: 'M10 80L64 110L118 80V93L64 123L10 93Z',
+  small: [[7,2],[8,2],[5,3],[10,3],[3,4],[12,4],[1,5],[14,5],[3,6],[12,6],[5,7],[10,7],[7,8],[8,8]],
+};
+
+// Ink candidates: identical to the SVG files in initial/, nib/ and drop/.
+const INK_MARKS = {
+  "initial": {
+    "label": "Initial",
+    "d": "M24 28C24 21 29 16 36 16H68C75 16 80 21 80 28V40H64V80H80V92C80 99 75 104 68 104H36C29 104 24 99 24 92V80H40V40H24Z M88 88H104V104H88Z",
+    "compact": "M4 5C4 3.9 4.9 3 6 3H12C13.1 3 14 3.9 14 5V7H11V16H14V18C14 19.1 13.1 20 12 20H6C4.9 20 4 19.1 4 18V16H7V7H4Z M16 17H19V20H16Z",
+    "small": "M3 2H10V5H8V10H10V13H3V10H5V5H3Z M11 10H14V13H11Z"
+  },
+  "nib": {
+    "label": "Nib",
+    "d": "M24 28C24 21 29 16 36 16H92C99 16 104 21 104 28V40H88V80L66 116V76H62V116L40 80V40H24Z M56 60H72V76H56Z",
+    "compact": "M4 5C4 3.9 4.9 3 6 3H17C18.1 3 19 3.9 19 5V7H16V15L12 22V13H11V22L7 15V7H4Z M10 10H13V13H10Z",
+    "small": "M3 2H14V5H12V10H11V12H10V13H9V14H8V13H7V12H6V10H5V5H3Z M7 6H10V9H7Z M8 9H9V12H8Z"
+  },
+  "drop": {
+    "label": "Drop",
+    "d": "M52 16H76V40H52Z M32 60C32 53 37 48 44 48H76V80H104V92C104 99 99 104 92 104H36C29 104 24 99 24 92V80H52V72H32Z",
+    "compact": "M10 3H14V7H10Z M6 11C6 9.9 6.9 9 8 9H14V16H20V18C20 19.1 19.1 20 18 20H6C4.9 20 4 19.1 4 18V16H10V13H6Z",
+    "small": "M7 2H10V5H7Z M5 6H10V11H14V13H3V11H7V8H5Z"
+  }
+};
+
+let uid = 0;
+const path = (d, fill) => `<path fill="${fill}" fill-rule="evenodd" d="${d}"/>`;
+const box = (size, vb, inner, extra = '') => `<svg width="${size}" height="${size}" viewBox="0 0 ${vb} ${vb}"${extra}>${inner}</svg>`;
+
+function strata(size, dark) {
+  const face = dark ? MINT : TEAL, layer = dark ? TEAL : MINT;
+  if (size < 24) {
+    const dots = STRATA.small.map(([x, y]) => `<rect x="${x}" y="${y}" width="1" height="1" fill="${face}"/>`).join('');
+    return box(size, 16, path('M1 7L8 4L15 7L8 10Z', layer) + dots + path('M1 10L8 13L15 10V12L8 15L1 12Z', face), ' shape-rendering="crispEdges"');
+  }
+  const [pitch, r] = size < 48 ? [7, 2] : [4, 1.2];
+  const id = `screen-${uid++}`;
+  return box(size, 128, `<defs><pattern id="${id}" width="${pitch}" height="${pitch}" patternUnits="userSpaceOnUse"><circle cx="${pitch / 2}" cy="${pitch / 2}" r="${r}" fill="${face}"/></pattern></defs>${path(STRATA.back, layer)}${path(STRATA.screen, `url(#${id})`)}${path(STRATA.front, face)}`);
+}
+
+// The drawing a mark uses at one rendered size: 16-unit below 20 px (Pin: below 24 px),
+// 24-unit optical version at 20-31 px where one exists, the 128-unit master from 32 px.
+function sized(mark, size, color) {
+  if (size < 24 && !mark.compact) return box(size, 16, path(mark.small, color));
+  if (size < 20) return box(size, 16, path(mark.small, color));
+  if (size < 32 && mark.compact) return box(size, 24, path(mark.compact, color));
+  return box(size, 128, path(mark.d, color));
+}
+
+const columns = [
+  { title: 'OpenGxP', sub: 'Strata, production', draw: (s, dk) => strata(s, dk) },
+  { title: 'Pin', sub: 'Needle, production', draw: (s, dk) => sized(PIN, s, dk ? MINT : TEAL) },
+  { title: 'Jig', sub: 'Cradle, production', draw: (s, dk) => sized(JIG, s, dk ? MINT : TEAL) },
+  ...Object.values(INK_MARKS).map((m) => ({ title: `Ink · ${m.label}`, sub: 'candidate', cand: true, draw: (s, dk) => sized(m, s, dk ? MINT : TEAL) })),
+];
+
+function matrix(el, dark) {
+  let html = '<div></div>' + columns.map((c) => `<div class="head${c.cand ? ' cand' : ''}">${c.title}<small>${c.sub}</small></div>`).join('');
+  for (const size of [256, 56, 24, 16]) {
+    html += `<div class="size">${size} px</div>` + columns.map((c) => `<div class="${c.cand ? 'cand' : ''}">${c.draw(size, dark)}</div>`).join('');
+  }
+  el.innerHTML = html;
+}
+matrix(document.getElementById('matrix-light'), false);
+matrix(document.getElementById('matrix-dark'), true);
+
+// Product bars: Pin · Jig · Ink at 20 px.
+const PRODUCTS = [
+  ['Pin', PIN, 'AI assistant with an audit trail'],
+  ['Jig', JIG, 'Software factory with built-in validation'],
+];
+const bars = document.getElementById('bars');
+for (const m of Object.values(INK_MARKS)) {
+  const bar = (dark) => {
+    const c = dark ? MINT : TEAL;
+    const items = [...PRODUCTS, ['Ink', m, 'Evidence records and electronic signatures']]
+      .map(([name, mark, desc]) => `<span class="bar__id">${sized(mark, 20, c)}<span class="bar__name">${name}</span><span class="bar__desc">· ${desc}</span></span>`);
+    return `<div class="bar ${dark ? 'dark' : 'light'}">${items.join('<span class="bar__sep"></span>')}</div>`;
+  };
+  bars.insertAdjacentHTML('beforeend', `<p class="label">Ink · ${m.label}</p><div class="bars">${bar(false)}${bar(true)}</div>`);
+}
+
+// Ink word placement: measure Archivo 600 at 112 units so the visible I starts 54.512
+// units after the mark (Pin's wordmark starts at 158.512).
+function measure(text) {
+  const ctx = document.createElement('canvas').getContext('2d');
+  ctx.font = '600 112px Archivo';
+  const m = ctx.measureText(text);
+  return { left: m.actualBoundingBoxLeft, right: m.actualBoundingBoxRight };
+}
+const H = 52;
+function signature(mark, word, color, text) {
+  if (word.path) {
+    return `<svg height="${H}" width="${H * word.w / 128}" viewBox="0 0 ${word.w} 128">${path(mark.d, color)}${path(word.path, text)}</svg>`;
+  }
+  const m = measure(word.text), x = 158.512 + m.left, w = Math.ceil(x + m.right + 6);
+  return `<svg height="${H}" width="${H * w / 128}" viewBox="0 0 ${w} 128">${path(mark.d, color)}<text x="${x}" y="95" font-family="Archivo" font-weight="600" font-size="112" font-stretch="100%" fill="${text}">${word.text}</text></svg>`;
+}
+
+function buildSignatures() {
+  const sigs = document.getElementById('sigs');
+  for (const m of Object.values(INK_MARKS)) {
+    for (const dark of [false, true]) {
+      const c = dark ? MINT : TEAL, t = dark ? PAPER : INK;
+      sigs.insertAdjacentHTML('beforeend', `<div class="sig ${dark ? 'dark' : 'light'}">${
+        signature(PIN, { path: PIN_WORD, w: 324 }, c, t)}${
+        signature(JIG, { path: JIG_WORD, w: 319.48 }, c, t)}${
+        signature(m, { text: 'Ink' }, c, t)}</div>`);
+    }
+  }
+}
+
+// Letter test: lineup at text size, the mark set as the I of "Ink", and the same at 20 px.
+function buildTests() {
+  const tests = document.getElementById('tests');
+  for (const m of Object.values(INK_MARKS)) {
+    const glyphs = ['I', 'l', '1', 'i', '!'].map((g, i) => `<text x="${i * 84 + 40}" y="95" text-anchor="middle" font-family="Archivo" font-weight="600" font-size="112" fill="${INK}">${g}</text>`).join('');
+    const lineup = `<svg height="48" width="${48 * 560 / 128}" viewBox="0 0 560 128">${glyphs}<g transform="translate(416 0)">${path(m.d, TEAL)}</g></svg>`;
+    const nk = measure('nk');
+    const word = (size, d, vb) => {
+      const w = 112 + nk.left + nk.right + 8;
+      return `<svg height="${size}" width="${size * w / 128}" viewBox="0 0 ${w} 128"><g transform="scale(${128 / vb})">${path(d, TEAL)}</g><text x="${112 + nk.left}" y="95" font-family="Archivo" font-weight="600" font-size="112" fill="${INK}">nk</text></svg>`;
+    };
+    tests.insertAdjacentHTML('beforeend', `<div class="test"><p class="label">Ink · ${m.label}</p>
+      <div class="line">${lineup}</div>
+      <div class="line">${word(56, m.d, 128)}</div>
+      <div class="line">${word(20, m.compact, 24)}${word(16, m.small, 16)}</div></div>`);
+  }
+}
+
+document.fonts.load('600 112px Archivo').then(() => { buildSignatures(); buildTests(); });
+
+// Pixel views: rasterise the optical drawings at 1:1, show them nearest-neighbour.
+function pixelView(el, items, vb, cls) {
+  for (const dark of [false, true]) {
+    for (const [label, d] of items) {
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${vb}" height="${vb}" viewBox="0 0 ${vb} ${vb}"><rect width="${vb}" height="${vb}" fill="${dark ? INK : '#ffffff'}"/>${path(d, dark ? MINT : TEAL)}</svg>`;
+      const canvas = document.createElement('canvas');
+      canvas.width = canvas.height = vb;
+      const img = new Image();
+      img.onload = () => canvas.getContext('2d').drawImage(img, 0, 0);
+      img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+      const wrap = document.createElement('div');
+      wrap.className = `px ${cls}`;
+      wrap.append(canvas, Object.assign(document.createElement('span'), { textContent: `${label}${dark ? ', ink' : ''}` }));
+      el.append(wrap);
+    }
+  }
+}
+pixelView(document.getElementById('pixels16'),
+  [['Pin small', PIN.small], ['Jig small', JIG.small], ...Object.values(INK_MARKS).map((m) => [`Ink ${m.label}`, m.small])], 16, 'c16');
+pixelView(document.getElementById('pixels24'),
+  [['Jig compact', JIG.compact], ...Object.values(INK_MARKS).map((m) => [`Ink ${m.label}`, m.compact])], 24, 'c24');
+</script>
+</body>
+</html>

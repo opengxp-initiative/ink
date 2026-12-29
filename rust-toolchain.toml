@@ -1,0 +1,7 @@
+# One exact Rust toolchain for every crate in this repository (verifier library, CLI, CI and release), the same
+# version Pin pins. The channel is part of the reproducible-build inputs: bump it in its own pull request, rebuild,
+# and record the new digests. Release and WebAssembly targets are added per CI job, not here.
+[toolchain]
+channel = "1.96.1"
+components = ["clippy", "rustfmt"]
+profile = "minimal"

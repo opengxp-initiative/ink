@@ -1,0 +1,481 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://opengxp.example/ink/schemas/v0.1/authorization.json",
+  "title": "Ink predicate https://opengxp.example/ink/authorization/v0.1",
+  "$comment": "Generated from the zod schema in ts/packages/format by scripts/schemas.ts (ink/v0.1). Do not edit.",
+  "type": "object",
+  "properties": {
+    "header": {
+      "type": "object",
+      "properties": {
+        "recordId": {
+          "type": "string",
+          "pattern": "^ink:[A-Za-z0-9._:/@-]{1,200}$",
+          "description": "Record identifier, unique per issuer: ink:<id>"
+        },
+        "system": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "issuedAt": {
+          "type": "string",
+          "pattern": "^\\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])T([01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(\\.\\d{1,9})?Z$",
+          "description": "RFC 3339 UTC instant, for example 2026-11-03T14:22:07Z"
+        },
+        "issuer": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "controller",
+                    "agent",
+                    "person",
+                    "importer",
+                    "service"
+                  ]
+                },
+                "id": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 256
+                },
+                "keyId": {
+                  "type": "string",
+                  "pattern": "^ed25519:[0-9a-f]{16}$",
+                  "description": "Algorithm and the first 16 hex digits of SHA-256 over the DER SubjectPublicKeyInfo"
+                }
+              },
+              "required": [
+                "kind",
+                "id",
+                "keyId"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "authority"
+                  ]
+                },
+                "id": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 256
+                },
+                "keyId": {
+                  "type": "string",
+                  "pattern": "^ed25519:[0-9a-f]{16}$",
+                  "description": "Algorithm and the first 16 hex digits of SHA-256 over the DER SubjectPublicKeyInfo"
+                }
+              },
+              "required": [
+                "kind",
+                "id",
+                "keyId"
+              ],
+              "additionalProperties": false
+            }
+          ]
+        },
+        "trail": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256
+            },
+            "seq": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            },
+            "prev": {
+              "type": "string",
+              "pattern": "^sha256:[0-9a-f]{64}$",
+              "description": "sha256: followed by 64 lower-case hex digits"
+            },
+            "checkpoint": {
+              "type": "string",
+              "pattern": "^sha256:[0-9a-f]{64}$",
+              "description": "sha256: followed by 64 lower-case hex digits"
+            }
+          },
+          "required": [
+            "name",
+            "seq",
+            "prev"
+          ],
+          "additionalProperties": false
+        },
+        "policy": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256
+            },
+            "version": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256
+            },
+            "digest": {
+              "type": "string",
+              "pattern": "^sha256:[0-9a-f]{64}$",
+              "description": "sha256: followed by 64 lower-case hex digits"
+            }
+          },
+          "required": [
+            "id",
+            "version",
+            "digest"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "recordId",
+        "system",
+        "issuedAt",
+        "issuer"
+      ],
+      "additionalProperties": false
+    },
+    "subject": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "key"
+            },
+            "keyId": {
+              "type": "string",
+              "pattern": "^ed25519:[0-9a-f]{16}$",
+              "description": "Algorithm and the first 16 hex digits of SHA-256 over the DER SubjectPublicKeyInfo"
+            },
+            "algorithm": {
+              "type": "string",
+              "const": "ed25519"
+            },
+            "publicKey": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9+/]+={0,2}$",
+              "description": "Base64 of the DER SPKI"
+            }
+          },
+          "required": [
+            "kind",
+            "keyId",
+            "algorithm",
+            "publicKey"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "root"
+            },
+            "organization": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256
+            },
+            "keyId": {
+              "type": "string",
+              "pattern": "^ed25519:[0-9a-f]{16}$",
+              "description": "Algorithm and the first 16 hex digits of SHA-256 over the DER SubjectPublicKeyInfo"
+            },
+            "algorithm": {
+              "type": "string",
+              "const": "ed25519"
+            },
+            "publicKey": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9+/]+={0,2}$",
+              "description": "Base64 of the DER SPKI"
+            }
+          },
+          "required": [
+            "kind",
+            "organization",
+            "keyId",
+            "algorithm",
+            "publicKey"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "trusted-root"
+            },
+            "digest": {
+              "type": "string",
+              "pattern": "^sha256:[0-9a-f]{64}$",
+              "description": "sha256: followed by 64 lower-case hex digits"
+            }
+          },
+          "required": [
+            "kind",
+            "digest"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "person"
+            },
+            "userId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256
+            },
+            "printedName": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256
+            },
+            "roles": {
+              "minItems": 1,
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 256
+              }
+            }
+          },
+          "required": [
+            "kind",
+            "userId",
+            "printedName",
+            "roles"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "credential"
+            },
+            "userId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256
+            },
+            "credentialId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256
+            },
+            "algorithm": {
+              "type": "string",
+              "const": "EdDSA"
+            },
+            "publicKey": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9+/]+={0,2}$",
+              "description": "Base64 of the DER SPKI"
+            },
+            "rpId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256
+            },
+            "origin": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256
+            }
+          },
+          "required": [
+            "kind",
+            "userId",
+            "credentialId",
+            "algorithm",
+            "publicKey",
+            "rpId",
+            "origin"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "idp"
+            },
+            "issuer": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256
+            },
+            "audience": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256
+            },
+            "kid": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256
+            },
+            "algorithm": {
+              "type": "string",
+              "const": "EdDSA"
+            },
+            "publicKey": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9+/]+={0,2}$",
+              "description": "Base64 of the DER SPKI"
+            }
+          },
+          "required": [
+            "kind",
+            "issuer",
+            "audience",
+            "kid",
+            "algorithm",
+            "publicKey"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "holder": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "enum": [
+                "controller",
+                "agent",
+                "person",
+                "importer",
+                "service"
+              ]
+            },
+            "id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256
+            }
+          },
+          "required": [
+            "kind",
+            "id"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "organization"
+            },
+            "id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256
+            }
+          },
+          "required": [
+            "kind",
+            "id"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "grants": {
+      "type": "object",
+      "properties": {
+        "predicates": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "requirement-verification",
+              "risk-classification",
+              "review",
+              "approval-signature",
+              "deviation",
+              "agent-run",
+              "factory-qualification",
+              "periodic-review",
+              "change-record",
+              "check-receipt",
+              "configuration-baseline",
+              "proposal",
+              "bundle",
+              "policy",
+              "authorization",
+              "import-observation",
+              "verification-report",
+              "anchor",
+              "witness"
+            ]
+          }
+        },
+        "system": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        }
+      },
+      "required": [
+        "predicates"
+      ],
+      "additionalProperties": false
+    },
+    "validFrom": {
+      "type": "string",
+      "pattern": "^\\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])T([01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(\\.\\d{1,9})?Z$",
+      "description": "RFC 3339 UTC instant, for example 2026-11-03T14:22:07Z"
+    },
+    "validUntil": {
+      "type": "string",
+      "pattern": "^\\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])T([01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(\\.\\d{1,9})?Z$",
+      "description": "RFC 3339 UTC instant, for example 2026-11-03T14:22:07Z"
+    },
+    "proofing": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$",
+      "description": "sha256: followed by 64 lower-case hex digits"
+    }
+  },
+  "required": [
+    "header",
+    "subject",
+    "holder",
+    "grants",
+    "validFrom"
+  ],
+  "additionalProperties": false
+}

@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta http-equiv="Content-Security-Policy" content="%%CSP%%" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Ink Viewer</title>
+    <link rel="icon" href="%%ICON%%" />
+    <style>
+      %%CSS%%
+    </style>
+  </head>
+  <body>
+    <header class="masthead">
+      <div class="page masthead-inner">
+        <div class="wordmark"><img src="%%ICON%%" width="25" height="25" alt="" /> Ink</div>
+        <span class="offline">Offline verification</span>
+      </div>
+    </header>
+    <main class="page">
+      <div class="hero">
+        <h1>Evidence bundle viewer</h1>
+        <p>Verify a local Ink bundle with a trust root obtained independently of the bundle.</p>
+      </div>
+
+      <form id="bundle-form" class="bundle-form">
+        <div class="field">
+          <label for="bundle">Ink bundle</label>
+          <input id="bundle" type="file" accept=".ink" required />
+        </div>
+        <div class="field">
+          <label for="roots">Trust root files</label>
+          <input id="roots" type="file" accept=".pem,.txt" multiple aria-describedby="roots-hint" />
+          <span id="roots-hint" class="hint">Select public-key PEM or fingerprint files.</span>
+        </div>
+        <div class="field">
+          <label for="root-text">Trust root text</label>
+          <textarea
+            id="root-text"
+            rows="2"
+            spellcheck="false"
+            autocomplete="off"
+            aria-describedby="root-text-hint"
+          ></textarea>
+          <span id="root-text-hint" class="hint">Or paste a public-key PEM or SHA-256 fingerprints, one per line.</span>
+        </div>
+        <div class="field">
+          <label for="as-of">Verify as of (UTC)</label>
+          <input id="as-of" type="text" spellcheck="false" autocomplete="off" required aria-describedby="time-hint" />
+          <span id="time-hint" class="hint">RFC 3339 timestamp ending in Z.</span>
+        </div>
+        <div class="field">
+          <label for="expected-policy">Expected policy digest</label>
+          <input
+            id="expected-policy"
+            type="text"
+            spellcheck="false"
+            autocomplete="off"
+            aria-describedby="policy-hint"
+          />
+          <span id="policy-hint" class="hint"
+            >Optional. Use sha256: and 64 lowercase hex digits from a trusted source.</span
+          >
+        </div>
+        <div class="field">
+          <label for="expected-commit">Expected Git commit</label>
+          <input
+            id="expected-commit"
+            type="text"
+            spellcheck="false"
+            autocomplete="off"
+            aria-describedby="commit-hint"
+          />
+          <span id="commit-hint" class="hint"
+            >Optional. Use the full 40 or 64 digit ID from your release decision.</span
+          >
+        </div>
+        <div class="field">
+          <label for="required-signature">Required signature class</label>
+          <input
+            id="required-signature"
+            type="text"
+            spellcheck="false"
+            autocomplete="off"
+            maxlength="256"
+            aria-describedby="signature-hint"
+          />
+          <span id="signature-hint" class="hint"
+            >Optional. Enter release-approval to require a release signature covering all subjects.</span
+          >
+        </div>
+        <div class="actions">
+          <button id="verify" type="submit">Verify bundle</button>
+          <button id="print" class="secondary" type="button" hidden>Print view</button>
+          <button id="save" class="secondary" type="button" aria-describedby="save-hint" hidden>Save receipt</button>
+          <span id="save-hint" class="hint" hidden>Unsigned JSON includes findings and may identify signers.</span>
+        </div>
+      </form>
+
+      <div class="inspection">
+        <div class="outcome-header">
+          <div id="status" class="status" data-state="idle" role="status" aria-live="polite" aria-atomic="true">
+            <strong id="verdict">Ready to verify</strong>
+            <span id="status-description">Bundle evidence will appear here after verification.</span>
+          </div>
+          <div id="print-digest" class="print-only"></div>
+        </div>
+        <div class="outcome-body">
+          <nav id="view-tabs" class="tabs" role="tablist" aria-label="Evidence views" hidden>
+            <button type="button" role="tab" id="tab-report" aria-controls="report" aria-selected="true">Report</button>
+            <button type="button" role="tab" id="tab-trace" aria-controls="trace" aria-selected="false" tabindex="-1">
+              Traceability
+            </button>
+            <button
+              type="button"
+              role="tab"
+              id="tab-v-model"
+              aria-controls="v-model"
+              aria-selected="false"
+              tabindex="-1"
+            >
+              V-model
+            </button>
+            <button
+              type="button"
+              role="tab"
+              id="tab-history"
+              aria-controls="history"
+              aria-selected="false"
+              tabindex="-1"
+            >
+              Timeline
+            </button>
+          </nav>
+          <section id="report" class="panel" role="tabpanel" aria-labelledby="tab-report" hidden></section>
+          <section id="trace" class="panel" role="tabpanel" aria-labelledby="tab-trace" hidden>
+            <div class="trace-toolbar">
+              <h2>Requirement traceability</h2>
+              <div class="field">
+                <label for="requirement-search">Find a requirement</label>
+                <input id="requirement-search" type="search" placeholder="Requirement ID" />
+              </div>
+            </div>
+            <div id="trace-content" class="stack"></div>
+          </section>
+          <section id="v-model" class="panel stack" role="tabpanel" aria-labelledby="tab-v-model" hidden></section>
+          <section id="history" class="panel stack" role="tabpanel" aria-labelledby="tab-history" hidden>
+            <div class="trace-toolbar" id="history-toolbar">
+              <h2>Record timeline</h2>
+              <div class="field">
+                <label for="history-kind">Show records</label>
+                <select id="history-kind">
+                  <option value="">All records and policies</option>
+                  <option value="deviation">Deviations</option>
+                  <option value="periodic-review">Periodic reviews</option>
+                  <option value="approval-signature">Approvals</option>
+                  <option value="factory-qualification">Qualification checks</option>
+                </select>
+              </div>
+            </div>
+            <div id="history-content" class="stack"></div>
+          </section>
+        </div>
+      </div>
+    </main>
+    <script>
+      %%JS%%
+    </script>
+  </body>
+</html>

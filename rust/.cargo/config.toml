@@ -1,0 +1,6 @@
+# The verifier needs no randomness: it only verifies. `getrandom` reaches the graph through RustCrypto's
+# `crypto-bigint` default features (via `rfc6979`, used by pin-chain's ECDSA verification) and would demand a
+# JavaScript backend on wasm32-unknown-unknown. The "unsupported" backend compiles and fails any call at run time,
+# which also documents that no code path of the WebAssembly verifier draws random numbers.
+[target.wasm32-unknown-unknown]
+rustflags = ["--cfg", 'getrandom_backend="unsupported"']

@@ -1,0 +1,36 @@
+{
+  "publicKeyPem": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEA9hAnCg80SvwWqk0dX850vUfnFlmZxfSFuNt5dT4Z02o=\n-----END PUBLIC KEY-----\n",
+  "keyId": "dc3038f409a5d9e2",
+  "links": [
+    {
+      "seq": 10,
+      "prevHash": "0000000000000000000000000000000000000000000000000000000000000000",
+      "hash": "dd5d34f88c6511def2097ff67ee7776ea5131973f1f5fe723ab92ffc58898b64",
+      "payload": "{\"actor\":\"admin\",\"type\":\"workspace.created\",\"data\":{\"name\":\"Demo\"}}"
+    },
+    {
+      "seq": 13,
+      "prevHash": "dd5d34f88c6511def2097ff67ee7776ea5131973f1f5fe723ab92ffc58898b64",
+      "hash": "fdc76e9632444ecaa503ffc50b0e0d78d5a248b8382705e29d5393fb9d1ff419",
+      "payload": "{\"actor\":\"admin\",\"type\":\"run.created\",\"data\":{\"input\":\"Prüfplan für Charge 7 — “Synthetic”   line\"}}"
+    },
+    {
+      "seq": 16,
+      "prevHash": "fdc76e9632444ecaa503ffc50b0e0d78d5a248b8382705e29d5393fb9d1ff419",
+      "hash": "785b2cd31ea071c9e9135436c411974dd67bb268b12497ae3c8c0443525278d5",
+      "payload": "{\"actor\":\"admin\",\"type\":\"gate.decided\",\"data\":{\"reason\":\"Tab\\tand newline\\n\",\"emoji\":\"🧪\"}}"
+    }
+  ],
+  "anchors": [
+    {
+      "statement": "{\"v\":1,\"type\":\"pin.trail-anchor\",\"workspace\":\"demo\",\"tenant\":\"demo-org\",\"seq\":13,\"hash\":\"fdc76e9632444ecaa503ffc50b0e0d78d5a248b8382705e29d5393fb9d1ff419\",\"anchoredAt\":\"2026-11-09T12:00:00.000Z\",\"trigger\":\"scheduled\",\"keyId\":\"dc3038f409a5d9e2\"}",
+      "signature": "SdA+DAm34SfrXgO9YyQ8bBAn12krCsBv9GVRB2ZY2PItykSoMYIjAL0uDdgmFQH1HhJeNbeq4Op8BIj1DybCAA==",
+      "tsa": null
+    },
+    {
+      "statement": "{\"v\":1,\"type\":\"pin.trail-anchor\",\"workspace\":\"demo\",\"tenant\":\"demo-org\",\"seq\":16,\"hash\":\"785b2cd31ea071c9e9135436c411974dd67bb268b12497ae3c8c0443525278d5\",\"anchoredAt\":\"2026-11-09T12:00:00.000Z\",\"trigger\":\"scheduled\",\"keyId\":\"dc3038f409a5d9e2\"}",
+      "signature": "68W3H4fsyBEQc33Pq/5o+AARctl2SWY64HGDAzTbtFFQixz6JvAJeX9VDDN4VCR5B/rQYus59ANzPALnb8bBBQ==",
+      "tsa": null
+    }
+  ]
+}

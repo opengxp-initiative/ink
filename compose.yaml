@@ -1,0 +1,79 @@
+name: ink-rehearsal
+
+x-runner: &runner
+  image: opengxp-ink-rehearsal:local
+  pull_policy: never
+  network_mode: none
+  environment:
+    INK_MODE: synthetic-rehearsal
+    TSX_DISABLE_CACHE: "1"
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  tmpfs: ["/tmp:size=32m,mode=1777"]
+
+services:
+  initialize:
+    <<: *runner
+    user: "0:0"
+    command: ["init"]
+    volumes:
+      - owner:/run/ink-owner
+      - runtime:/run/ink-runtime
+
+  postgres:
+    image: postgres:17.11-alpine3.24@sha256:eee6c6e1b0894fa4fe0075eb054af9fd1cf39a35321c2d4110626cfe506411fb
+    network_mode: none
+    restart: unless-stopped
+    depends_on:
+      initialize:
+        condition: service_completed_successfully
+    command: ["postgres", "-c", "listen_addresses="]
+    environment:
+      POSTGRES_DB: ink_rehearsal
+      POSTGRES_USER: ink_owner
+      POSTGRES_PASSWORD_FILE: /run/ink-owner/password
+      POSTGRES_INITDB_ARGS: "--auth-local=scram-sha-256 --auth-host=scram-sha-256"
+    volumes:
+      - owner:/run/ink-owner:ro
+      - data:/var/lib/postgresql/data
+      - socket:/var/run/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "test \"$$(head -n1 /var/lib/postgresql/data/postmaster.pid)\" = 1 && pg_isready -q -U ink_owner -d ink_rehearsal"]
+      interval: 5s
+      timeout: 4s
+      retries: 12
+
+  migrate:
+    <<: *runner
+    command: ["migrate"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    volumes:
+      - owner:/run/ink-owner:ro
+      - runtime:/run/ink-runtime:ro
+      - socket:/var/run/postgresql:ro
+
+  ink:
+    <<: *runner
+    build: .
+    restart: unless-stopped
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    volumes:
+      - runtime:/run/ink-runtime:ro
+      - socket:/var/run/postgresql:ro
+    healthcheck:
+      test: ["CMD", "node", "--import", "tsx", "ts/apps/signature-service/src/host.ts", "probe"]
+      interval: 30s
+      timeout: 12s
+      start_period: 15s
+      retries: 3
+
+volumes:
+  owner:
+  runtime:
+  data:
+  socket:

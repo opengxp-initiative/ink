@@ -1,0 +1,96 @@
+# cargo-deny policy for Ink's Rust workspace (`rust/`: ink-verify, gxp-ink, vendored pin-chain).
+# Implementation plan Sections 1 and 4.3. Run from the repository root with the pinned cargo-deny 0.20.2:
+#   cargo deny --locked --manifest-path rust/Cargo.toml check --config "$PWD/deny.toml"
+# `--config` is an option of the `check` subcommand and follows it (confirmed with cargo-deny 0.18.9 on macOS,
+# 16 November 2026, where the form with --config before `check` is a usage error). An earlier note here said the
+# 0.20.2 Linux release build takes --config before `check`; re-test that in CI before relying on either order.
+# Keep the path absolute.
+
+[graph]
+# Every target Ink ships the verifier for, including the WebAssembly build the viewer embeds.
+targets = [
+  "x86_64-unknown-linux-musl",
+  "aarch64-unknown-linux-musl",
+  "aarch64-apple-darwin",
+  "x86_64-apple-darwin",
+  "x86_64-pc-windows-msvc",
+  "wasm32-unknown-unknown",
+]
+
+[licenses]
+# Permissive licences only (founders' decision, 10 November 2026). Anything not listed is rejected, which is how
+# MPL, GPL, LGPL, AGPL, SSPL, BUSL (Business Source), RPL and CDLA-Sharing are banned; scripts/rust/licence-canary.sh
+# proves it in CI. A crate under "A OR B" passes when one option is listed; the elected option is recorded in the
+# SBOM and in docs/development/dependencies.md. Never add a copyleft or source-available licence here.
+# The list is exactly the rule in AGENTS.md. "Apache-2.0 WITH LLVM-exception" is not on it: crates that offer it
+# (for example the wasi and rustix families) also offer Apache-2.0 or MIT and pass under that option.
+allow = [
+  "Apache-2.0",
+  "MIT",
+  "BSD-2-Clause",
+  "BSD-3-Clause",
+  "ISC",
+  "Zlib",
+  "Unicode-3.0",
+  "Unicode-DFS-2016",
+  "0BSD",
+  "PostgreSQL",
+  "BlueOak-1.0.0",
+]
+confidence-threshold = 0.93
+# The allow-list is the founders' list; not every licence on it occurs in the current graph.
+unused-allowed-license = "allow"
+exceptions = []
+
+[licenses.private]
+# Unpublished path crates are checked too; the licence canary relies on it.
+ignore = false
+
+[bans]
+wildcards = "deny"
+allow-wildcard-paths = true
+multiple-versions = "allow"
+# The verifier makes no network calls, ever (plan Section 4.3): no HTTP, TLS or socket crate may enter the graph.
+# No OpenSSL, native TLS or aws-lc either. A ban list cannot be complete and cannot see `std::net`: the test that
+# the library does no I/O (plan Section 4.3) is the second control.
+deny = [
+  { crate = "reqwest" },
+  { crate = "hyper" },
+  { crate = "h2" },
+  { crate = "ureq" },
+  { crate = "curl" },
+  { crate = "curl-sys" },
+  { crate = "isahc" },
+  { crate = "attohttpc" },
+  { crate = "minreq" },
+  { crate = "surf" },
+  { crate = "tungstenite" },
+  { crate = "quinn" },
+  { crate = "rustls" },
+  { crate = "native-tls" },
+  { crate = "openssl" },
+  { crate = "openssl-sys" },
+  { crate = "aws-lc-rs" },
+  { crate = "aws-lc-sys" },
+  { crate = "boring" },
+  { crate = "boring-sys" },
+  { crate = "schannel" },
+  { crate = "security-framework" },
+  { crate = "socket2" },
+  { crate = "mio" },
+  { crate = "tokio" },
+  { crate = "async-std" },
+  { crate = "async-io" },
+  { crate = "async-net" },
+  { crate = "smol" },
+]
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"
+allow-registry = ["https://github.com/rust-lang/crates.io-index"]
+
+[advisories]
+# RustSec advisories, unmaintained and unsound crates fail the check; yanked versions too.
+yanked = "deny"
+ignore = []

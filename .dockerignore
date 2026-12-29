@@ -1,0 +1,11 @@
+**
+!package.json
+!package-lock.json
+!ts/packages/kit/package.json
+!ts/packages/kit/src/**
+!ts/packages/format/package.json
+!ts/packages/format/src/**
+!ts/apps/viewer/package.json
+!ts/apps/signature-service/package.json
+!ts/apps/signature-service/src/**
+!ts/apps/signature-service/migrations/**

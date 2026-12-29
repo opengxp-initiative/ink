@@ -1,0 +1,21 @@
+[package]
+name = "gxp-ink"
+description = "Offline verifier for Ink evidence bundles: gxp-ink verify <bundle> --trust-root <key|fingerprint>"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[[bin]]
+name = "gxp-ink"
+path = "src/main.rs"
+
+[dependencies]
+ink-verify = { path = "../ink-verify" }
+
+[dev-dependencies]
+serde_json = { version = "=1.0.157", features = ["float_roundtrip"] }

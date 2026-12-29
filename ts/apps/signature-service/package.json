@@ -1,0 +1,20 @@
+{
+  "name": "@opengxp/ink-signature-service",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "Apache-2.0",
+  "description": "Ink signature service with PostgreSQL storage, WebAuthn and identity-provider evidence",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@opengxp/ink-format": "0.1.0",
+    "@opengxp/kit": "0.1.0",
+    "pg": "8.16.3",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@types/pg": "8.15.5"
+  }
+}
