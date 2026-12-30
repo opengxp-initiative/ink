@@ -7,7 +7,7 @@ flaw that makes it accept a bad record is a data-integrity problem as well as a 
 
 Please report privately. Do **not** open a public issue, pull request or discussion for a suspected vulnerability.
 
-1. **If available**, on the repository page open **Security**, then **Report a vulnerability** (GitHub private reporting).
+1. [Report a vulnerability privately on GitHub](https://github.com/opengxp-initiative/ink/security/advisories/new). Sign in to GitHub to open the private form.
 2. **By e-mail:** `security@opengxp.net`, in English or German. We do not publish a PGP key; send a first message
    without sensitive details and we will open a private advisory for the exchange.
 

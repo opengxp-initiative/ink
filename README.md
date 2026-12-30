@@ -25,7 +25,7 @@
 
 [![Verify a release offline in Ink. Open the video player.](docs/demo/preview.gif)](https://www.opengxp.net/ink/#demo)
 
-**[Watch the Ink demo](https://www.opengxp.net/ink/#demo)** · [Transcript](docs/demo/README.md#transcript) · [Run it locally](docs/demo/README.md#reproduce-the-run)
+**[Watch the Ink demo](https://www.opengxp.net/ink/#demo)** · [Transcript](docs/demo/README.md#transcript) · [Run it locally](docs/demo/README.md#reproduce-the-run) · [Developer preview](https://www.opengxp.net/developers/#ink)
 
 ## Try it
 
@@ -126,7 +126,7 @@ npm test
 (cd rust && cargo fmt --all --check && cargo clippy --locked --all-targets -- -D warnings && cargo test --locked)
 ```
 
-[CI](.github/workflows/ci.yml) runs these and adds cargo-deny (licences, banned network crates, advisories), a WebAssembly build of `ink-verify`, reproducible release builds of `gxp-ink` compared across two builders, SBOMs and the traceability matrix.
+GitHub Actions is disabled for this preview. The [reference workflow](.github/workflows/ci.yml) defines additional checks including cargo-deny (licences, banned network crates, advisories), a WebAssembly build of `ink-verify`, reproducible release builds of `gxp-ink` compared across two builders, SBOMs and the traceability matrix.
 
 Three rules keep the TypeScript producers and the Rust verifier in step:
 
@@ -166,11 +166,11 @@ Comments are welcome as issues in this repository, in particular from quality un
 
 ## Part of OpenGxP
 
-Pin governs AI use. Jig checks changes to software and exports Ink evidence. Tap evaluates local AI configurations. Pin currently uses its own evidence format.
+Pin governs AI use. Jig checks changes to software and exports Ink evidence. Tap evaluates local AI configurations. Pin retains its JSON records and can [export signed Ink bundles](https://github.com/opengxp-initiative/pin/blob/main/docs/qualification/ink.md).
 
 | Project | What it is | Stage | Whitepaper |
 | --- | --- | --- | --- |
-| [Pin](https://github.com/opengxp-initiative/pin) | Governed AI workspace with policy, approvals, a hash-chained audit Trail and an egress gateway | Engineering preview for synthetic data | [Governing AI use in a GxP quality system](https://www.opengxp.net/whitepapers/governing-ai-use-in-gxp/), v0.8 |
+| [Pin](https://github.com/opengxp-initiative/pin) | Governed AI workspace with policy, approvals, a hash-chained audit Trail and an egress gateway | Developer preview with synthetic data | [Governing AI use in a GxP quality system](https://www.opengxp.net/whitepapers/governing-ai-use-in-gxp/), v0.8 |
 | [Jig](https://github.com/opengxp-initiative/jig) | Validating software factory for developing GxP software with coding agents | Local factory rehearsal and signed registry | [Developing GxP software with built-in validation](https://www.opengxp.net/whitepapers/developing-gxp-software-with-built-in-validation/), v0.6 |
 | **Ink** (this repository) | Open evidence record format, offline verifier and electronic signature service | Offline verifier, viewer and PostgreSQL signing API | [Signing and verifying GxP evidence](https://www.opengxp.net/whitepapers/signing-and-verifying-gxp-evidence/), v0.3 |
 | [Tap](https://github.com/opengxp-initiative/tap) | Configured-item identity and bilingual evaluation of local AI | 96 synthetic EN/DE cases, local runner and synthetic node | [Running and qualifying AI models on your own hardware](https://www.opengxp.net/whitepapers/running-and-qualifying-ai-models/), v0.3 |

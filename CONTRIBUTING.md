@@ -10,6 +10,8 @@ A verifier change needs a valid example and a one-property mutation with the exp
 
 ## Local checks
 
+GitHub Actions is disabled for this preview. Maintainers run reviewed revisions on private CI. Include your local test results with your pull request.
+
 Use Node.js 24.22.1 and the committed lockfile. Run from the repository root.
 
 ```sh

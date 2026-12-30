@@ -1,11 +1,8 @@
 # Vendored: pin-chain
 
-This crate is a source copy of `crates/pin-chain` from the Pin repository (`github.com/opengxp-initiative/pin`,
-Apache-2.0, OpenGxP Initiative), branch `fix/ci-integration`, last changed in commit `68341d1` (10 November 2026).
+This Apache-2.0 crate comes from the OpenGxP Initiative’s Pin project. The original copy came from the pre-publication branch `fix/ci-integration` at `68341d1` (10 November 2026). The Rust source in `src/` matches [Pin’s public source snapshot](https://github.com/opengxp-initiative/pin/tree/b162b56955b531024fdf7a544f5971c474a9fd63/crates/pin-chain/src). The two snapshots have different `node-chain.json` fixtures.
 
-**Why vendored rather than a dependency.** Pin is a private repository and its crates are `publish = false`, so a
-Cargo dependency would need a `git` source with credentials in CI, which `deny.toml` (`unknown-git = "deny"`) and the
-reproducible build both refuse. Vendoring keeps the verifier's inputs in one lockfile and one review.
+**Why keep a local copy?** Pin’s crates use `publish = false`. Ink’s dependency policy rejects unapproved Git sources. Vendoring keeps the verifier’s inputs in one lockfile and lets readers build from the Ink checkout alone.
 
 **What Ink uses.** `tsa::verify_token` and `tsa::TrustAnchors` (full RFC 3161 token verification against a caller-supplied
 trust anchor) for anchor timestamps, and `sha256_hex`/`to_hex`. Ink's record chain uses Ink's own digest rule (a record's
